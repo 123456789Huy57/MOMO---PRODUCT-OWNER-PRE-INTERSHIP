@@ -92,6 +92,11 @@ function summarize(rows: Row[]) {
       [r.id, JSON.stringify(r.text), r.tags.join(' '), r.expected, r.got, r.exact, r.missed, r.extra, r.ms, JSON.stringify(r.error ?? '')].join(','))];
     writeFileSync(`sim/out/ai-eval-${k}.csv`, csv.join('\n') + '\n');
   }
+  // A rules-only run (CI does this) must not erase the Gemini results measured on the deployed app.
+  if (rulesOnly && existsSync('sim/out/ai-eval.json')) {
+    const old = JSON.parse(readFileSync('sim/out/ai-eval.json', 'utf8'));
+    for (const k of ['gemini_run', 'product_as_users_see_it', 'gemini_answers_only']) if (old[k]) report[k] = old[k];
+  }
   writeFileSync('sim/out/ai-eval.json', JSON.stringify(report, null, 2));
   console.log(JSON.stringify(report, null, 2));
   const firstErr = all.gemini?.find((r) => r.error)?.error;

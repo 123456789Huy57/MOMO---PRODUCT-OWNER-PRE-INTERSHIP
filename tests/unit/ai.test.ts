@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { parseByRules } from '../../lib/ai/rules';
 import { parseSpending, validateItems } from '../../lib/ai/parse';
 
@@ -47,5 +47,14 @@ describe('guardrail on every parser output', () => {
     expect(r.fallbackReason).toBe('no_key');
     expect(r.items[0].amount).toBe(50_000);
     if (old) process.env.GEMINI_API_KEY = old;
+  });
+  it('when Gemini fails, the reason is a short code without the provider’s message', async () => {
+    vi.stubEnv('GEMINI_API_KEY', 'test');
+    vi.stubGlobal('fetch', async () => new Response('project 123 quota exceeded', { status: 503 }));
+    const r = await parseSpending('phở 50');
+    vi.unstubAllGlobals(); vi.unstubAllEnvs();
+    expect(r.source).toBe('rules');
+    expect(r.fallbackReason).toBe('http_503');
+    expect(r.items[0].amount).toBe(50_000);
   });
 });

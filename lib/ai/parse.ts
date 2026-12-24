@@ -30,7 +30,7 @@ export async function parseSpending(text: string, mode: 'auto' | 'rules' = 'auto
       const warnings = [...g.warnings];
       return { items: validateItems(g.items, warnings), warnings, source: 'gemini', model: g.model, latencyMs: Math.round(performance.now() - t0) };
     } catch (e) {
-      fallbackReason = e instanceof GeminiError ? e.message.slice(0, 160) : 'error';
+      fallbackReason = e instanceof GeminiError ? e.message.split(':')[0] : 'error'; // code only; the provider's message stays on the server
     }
   } else fallbackReason = 'rules_requested';
   const r = parseByRules(input);
