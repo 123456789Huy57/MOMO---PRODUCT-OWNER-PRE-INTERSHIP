@@ -2,11 +2,11 @@
   "config": {
     "argv": [
       "/opt/node22/bin/node",
-      "/home/claude/work/MOMO---PRODUCT-OWNER-PRE-INTERSHIP/node_modules/.bin/playwright",
+      "node_modules/.bin/playwright",
       "test"
     ],
-    "configFile": "/home/claude/work/MOMO---PRODUCT-OWNER-PRE-INTERSHIP/playwright.config.ts",
-    "rootDir": "/home/claude/work/MOMO---PRODUCT-OWNER-PRE-INTERSHIP/e2e",
+    "configFile": "playwright.config.ts",
+    "rootDir": "e2e",
     "failOnFlakyTests": false,
     "forbidOnly": false,
     "fullyParallel": false,
@@ -22,7 +22,7 @@
     "preserveOutput": "always",
     "projects": [
       {
-        "outputDir": "/home/claude/work/MOMO---PRODUCT-OWNER-PRE-INTERSHIP/test-results",
+        "outputDir": "test-results",
         "repeatEach": 1,
         "retries": 0,
         "metadata": {
@@ -30,7 +30,7 @@
         },
         "id": "",
         "name": "",
-        "testDir": "/home/claude/work/MOMO---PRODUCT-OWNER-PRE-INTERSHIP/e2e",
+        "testDir": "e2e",
         "testIgnore": [],
         "testMatch": [
           "**/*.@(spec|test).?(c|m)[jt]s?(x)"
@@ -42,15 +42,15 @@
       {
         "grep": {},
         "grepInvert": null,
-        "outputDir": "/home/claude/work/MOMO---PRODUCT-OWNER-PRE-INTERSHIP/test-results",
+        "outputDir": "test-results",
         "repeatEach": 1,
         "retries": 0,
         "metadata": {
           "actualWorkers": 1
         },
         "name": "",
-        "testDir": "/home/claude/work/MOMO---PRODUCT-OWNER-PRE-INTERSHIP/e2e",
-        "snapshotDir": "/home/claude/work/MOMO---PRODUCT-OWNER-PRE-INTERSHIP/e2e",
+        "testDir": "e2e",
+        "snapshotDir": "e2e",
         "testIgnore": [],
         "testMatch": "**/*.@(spec|test).?(c|m)[jt]s?(x)",
         "timeout": 60000,
