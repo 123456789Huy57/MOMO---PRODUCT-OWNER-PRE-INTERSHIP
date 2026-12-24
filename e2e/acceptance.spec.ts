@@ -145,3 +145,27 @@ test('AI quick add: sentence is proposed, edited and saved only after confirming
   await page.waitForURL('/');
   expect((await state(page)).card.remaining).toBe(40_000);
 });
+
+test('BR10 raising the budget changes today only; past days on the Calendar stay the same', async ({ page }) => {
+  await as(page, 'trang');
+  const days = async () => (await (await page.request.get('/api/allowance/month')).json()).days.map((d: { allowance: number }) => d.allowance);
+  const before = await days();
+  await page.goto('/settings');
+  await page.getByLabel('Ngân sách tháng', { exact: true }).fill('10000000');
+  await page.getByRole('button', { name: 'Lưu thay đổi' }).click();
+  await page.waitForURL('/');
+  const after = await days();
+  expect(after.slice(0, -1)).toEqual(before.slice(0, -1));
+  expect(after.at(-1)).toBe(190_000);
+});
+
+test('Settings remember a notification that was turned off', async ({ page }) => {
+  await as(page, 'trang');
+  await page.goto('/settings');
+  await page.getByRole('switch', { name: /Tin tốt buổi sáng/ }).uncheck();
+  await page.getByRole('button', { name: 'Lưu thay đổi' }).click();
+  await page.waitForURL('/');
+  await page.goto('/settings');
+  await expect(page.getByRole('switch', { name: /Tin tốt buổi sáng/ })).not.toBeChecked();
+  await expect(page.getByRole('switch', { name: /Ước lượng Chủ nhật/ })).toBeChecked();
+});

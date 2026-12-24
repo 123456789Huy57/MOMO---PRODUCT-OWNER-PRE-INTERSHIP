@@ -28,6 +28,20 @@ function inMonth(tx: Transaction, month: string) {
   return monthOf(vnDate(tx.occurredAt)) === month;
 }
 
+/**
+ * BR10: a change applies from the day it is saved. Earlier days keep the budget and
+ * goal they had, so the Calendar and BR14 never rewrite the past.
+ */
+export function planOn(plan: Plan, date: string): Plan {
+  const v = (plan.past ?? []).filter((p) => p.changedOn > date).sort((a, b) => (a.changedOn < b.changedOn ? -1 : 1))[0];
+  return v ? { ...plan, budget: v.budget, goal: v.goal } : plan;
+}
+
+/** Day of the latest budget or goal change, if any. */
+export function lastPlanChange(plan: Plan): string | undefined {
+  return (plan.past ?? []).map((p) => p.changedOn).sort().at(-1);
+}
+
 /** Kept bills that have not been paid before the given date. */
 export function unpaidBills(plan: Plan, txs: Transaction[], before: string) {
   const paid = new Set(
@@ -50,16 +64,17 @@ export function computeDay(
   if (!plan || plan.month !== monthOf(date)) {
     return { date, B: 0, G: 0, S: 0, R: 0, D, E: 0, left: 0, allowance: 0, spentToday: 0, remaining: 0, state: 'notsetup' };
   }
+  const { budget: B, goal: G } = planOn(plan, date);
   const monthTx = txs.filter((t) => inMonth(t, plan.month));
   const S = monthTx.filter((t) => vnDate(t.occurredAt) < date).reduce((s, t) => s + spendingEffect(t), 0);
   const R = unpaidBills(plan, monthTx, date).reduce((s, b) => s + b.amount, 0);
   const E = reserveFor(date, estimates);
-  const { left, allowance } = allowanceFormula(plan.budget, plan.goal, S, R, D, E);
+  const { left, allowance } = allowanceFormula(B, G, S, R, D, E);
   const spentToday = monthTx
     .filter((t) => vnDate(t.occurredAt) === date && !isKeptBillPayment(t, plan))
     .reduce((s, t) => s + spendingEffect(t), 0);
   const remaining = allowance - spentToday;
-  return { date, B: plan.budget, G: plan.goal, S, R, D, E, left, allowance, spentToday, remaining, state: cardState(left, allowance, remaining) };
+  return { date, B, G, S, R, D, E, left, allowance, spentToday, remaining, state: cardState(left, allowance, remaining) };
 }
 
 /** Tomorrow's amount if nothing else is spent today, for the "used up" card. */
@@ -94,9 +109,11 @@ export function goodNews(yesterday: DayResult, sentDates: string[], today: strin
 /**
  * BR14 (added in Part 3): when the card was "used up" (or the budget exhausted) on at least
  * four of the last seven days, offer a budget review. `history` is monthHistory up to today.
+ * Days before `changedOn` (the latest plan change) do not count: the user has just reviewed it.
  */
-export function offerBudgetReview(history: DayResult[], today: string): boolean {
-  const from = addDays(today, -7);
+export function offerBudgetReview(history: DayResult[], today: string, changedOn = ''): boolean {
+  const week = addDays(today, -7);
+  const from = changedOn > week ? changedOn : week;
   const past = history.filter((d) => d.date >= from && d.date < today);
   return past.filter((d) => d.state === 'usedup' || d.state === 'exhausted').length >= 4;
 }

@@ -33,6 +33,14 @@ export interface Plan {
   budget: number; // B
   goal: number; // G
   bills: PlannedBill[];
+  /** Budget and goal that applied before each change this month (BR10). */
+  past?: PlanVersion[];
+}
+
+export interface PlanVersion {
+  changedOn: string; // YYYY-MM-DD; these values applied to the days before it
+  budget: number;
+  goal: number;
 }
 
 export interface WeeklyEstimate {

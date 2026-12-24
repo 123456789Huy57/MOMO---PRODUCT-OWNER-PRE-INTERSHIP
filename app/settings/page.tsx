@@ -5,7 +5,7 @@ import { ErrorNote, Header, PrimaryButton, Section, Spinner } from '@/components
 import { api } from '@/lib/client';
 import { allowanceFormula, vnd } from '@/lib/engine';
 
-interface State { card: { S: number; R: number; D: number; E: number; state: string }; month: { budget: number; goal: number } | null }
+interface State { card: { S: number; R: number; D: number; E: number; state: string }; month: { budget: number; goal: number } | null; notify: { goodNews: boolean; sunday: boolean } }
 
 const STEP = 500_000;
 
@@ -19,7 +19,7 @@ export default function Settings() {
   const [sunday, setSunday] = useState(true);
   const [err, setErr] = useState('');
   useEffect(() => {
-    api<State>('/api/state').then((r) => { setS(r); if (r.month) { setBudget(r.month.budget); setGoal(r.month.goal); } });
+    api<State>('/api/state').then((r) => { setS(r); setGoodnews(r.notify.goodNews); setSunday(r.notify.sunday); if (r.month) { setBudget(r.month.budget); setGoal(r.month.goal); } });
   }, []);
   if (!s) return <main><Header title="Cài đặt tiền tiêu hôm nay" back="/" /><Spinner /></main>;
   if (!s.month) return <main><Header title="Cài đặt tiền tiêu hôm nay" back="/" /><p className="p-4 text-body">Bạn chưa thiết lập tháng này.</p></main>;

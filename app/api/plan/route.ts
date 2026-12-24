@@ -30,6 +30,13 @@ export async function PATCH(req: Request) {
     if (!isInt(budget) || !isInt(goal)) return bad('Số tiền không hợp lệ');
     const err = validateGoal(budget, goal);
     if (err) return bad(err);
+    if (budget !== ctx.plan.budget || goal !== ctx.plan.goal) {
+      // BR10: keep what applied until yesterday. A second change on the same day keeps the first row.
+      await d.query(
+        `INSERT INTO plan_versions (plan_id, changed_on, budget_b, goal_g) VALUES ($1,$2,$3,$4)
+         ON CONFLICT (plan_id, changed_on) DO NOTHING`,
+        [ctx.plan.id, ctx.today, ctx.plan.budget, ctx.plan.goal]);
+    }
     await d.query('UPDATE allowance_plans SET budget_b = $2, goal_g = $3 WHERE id = $1', [ctx.plan.id, budget, goal]);
     Object.assign(changes, { old: { budget: ctx.plan.budget, goal: ctx.plan.goal }, new: { budget, goal } });
   }

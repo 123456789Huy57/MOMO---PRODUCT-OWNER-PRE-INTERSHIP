@@ -56,7 +56,10 @@ export async function loadCtx(uid?: string): Promise<Ctx> {
   let plan: Ctx['plan'] = null;
   if (p) {
     const pb = await d.query<{ bill_id: string; amount: string; kept: boolean }>('SELECT * FROM planned_bills WHERE plan_id = $1', [p.id]);
+    const past = await d.query<{ changed_on: string | Date; budget_b: string; goal_g: string }>(
+      'SELECT changed_on, budget_b, goal_g FROM plan_versions WHERE plan_id = $1', [p.id]);
     plan = {
+      past: past.map((v) => ({ changedOn: dateCol(v.changed_on), budget: num(v.budget_b), goal: num(v.goal_g) })),
       id: p.id, month: p.month, budget: num(p.budget_b), goal: num(p.goal_g),
       bills: pb.map((b) => {
         const rb = bills.find((x) => x.id === b.bill_id)!;
@@ -73,12 +76,13 @@ export async function loadCtx(uid?: string): Promise<Ctx> {
   }));
   const estimates = (await d.query<{ answered_on: string | Date; range: EstimateRange }>(
     'SELECT answered_on, range FROM weekly_estimates WHERE user_id = $1', [id]))
-    .map((e) => ({ answeredOn: typeof e.answered_on === 'string' ? e.answered_on.slice(0, 10) : vnDateFromDateCol(e.answered_on), range: e.range }));
+    .map((e) => ({ answeredOn: dateCol(e.answered_on), range: e.range }));
   return { user, now, today, plan, txs, estimates, bills };
 }
 
-/** DATE columns come back as JS Date at UTC midnight from some drivers. */
-function vnDateFromDateCol(d: Date) {
+/** DATE columns come back as text or as a JS Date, depending on the driver. */
+function dateCol(d: string | Date) {
+  if (typeof d === 'string') return d.slice(0, 10);
   return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 }
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   allowanceFormula, computeDay, goodNews, isEligible, reserveFor, suggestBudget, PRESET_BUDGETS,
-  tomorrowEstimate, validateGoal, vnDate, floor1000, vnd,
+  monthHistory, tomorrowEstimate, validateGoal, vnDate, floor1000, vnd,
 } from '../../lib/engine';
 import { offerBudgetReview } from '../../lib/engine/allowance';
 import { part2Plan, tx } from './helpers';
@@ -106,9 +106,22 @@ describe('BR09 budget exhausted', () => {
 });
 
 describe('BR10 a plan change applies from the moment it is saved', () => {
-  it('a lower goal raises today’s allowance; earlier days are recomputed only if asked', () => {
+  it('a lower goal raises today’s allowance', () => {
     const r = computeDay({ ...plan, goal: 500_000 }, history(), [], D11);
     expect(r.allowance).toBe(115_000);
+  });
+  it('days before the change keep the amount they were shown', () => {
+    const before = monthHistory(plan, history(), [], D11).map((d) => d.allowance);
+    const changed = { ...plan, budget: 10_000_000, past: [{ changedOn: D11, budget: plan.budget, goal: plan.goal }] };
+    const after = monthHistory(changed, history(), [], D11).map((d) => d.allowance);
+    expect(after.slice(0, 10)).toEqual(before.slice(0, 10));
+    expect(after[10]).toBe(190_000);
+  });
+  it('with two changes, each day uses the plan of its own time', () => {
+    const p = { ...plan, budget: 12_000_000, past: [
+      { changedOn: D11, budget: 10_000_000, goal: 1_000_000 }, { changedOn: '2026-11-06', budget: 8_000_000, goal: 1_000_000 },
+    ] };
+    expect([computeDay(p, [], [], '2026-11-05').B, computeDay(p, [], [], '2026-11-06').B, computeDay(p, [], [], D11).B]).toEqual([8_000_000, 10_000_000, 12_000_000]);
   });
 });
 
@@ -213,5 +226,10 @@ describe('BR14 budget review offer (added in Part 3)', () => {
   it('is not offered after three used-up days', () => {
     const h = ['2026-11-08', '2026-11-09', '2026-11-10'].map((d) => day(d, 'usedup'));
     expect(offerBudgetReview(h, '2026-11-11')).toBe(false);
+  });
+  it('days before the latest budget change do not count', () => {
+    const h = ['2026-11-07', '2026-11-08', '2026-11-09', '2026-11-10'].map((d) => day(d, 'usedup'));
+    expect(offerBudgetReview(h, '2026-11-11')).toBe(true);
+    expect(offerBudgetReview(h, '2026-11-11', '2026-11-10')).toBe(false);
   });
 });

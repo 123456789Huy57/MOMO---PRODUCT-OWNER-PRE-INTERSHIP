@@ -27,7 +27,7 @@ const MERCHANTS: [string, string][] = [
 export const DEMO_TODAY = '2026-11-11';
 
 export async function seed(db: Db) {
-  for (const t of ['events', 'weekly_estimates', 'daily_allowances', 'transactions', 'planned_bills', 'recurring_bills', 'allowance_plans', 'users']) {
+  for (const t of ['events', 'weekly_estimates', 'daily_allowances', 'transactions', 'plan_versions', 'planned_bills', 'recurring_bills', 'allowance_plans', 'users']) {
     await db.query(`DELETE FROM ${t}`);
   }
   const tx: TxRow[] = [];

@@ -21,6 +21,15 @@ CREATE TABLE IF NOT EXISTS allowance_plans (
   UNIQUE (user_id, month)
 );
 
+-- BR10: values that applied before a change, one row per day with a change
+CREATE TABLE IF NOT EXISTS plan_versions (
+  plan_id     INT NOT NULL REFERENCES allowance_plans(id) ON DELETE CASCADE,
+  changed_on  DATE NOT NULL,
+  budget_b    BIGINT NOT NULL,
+  goal_g      BIGINT NOT NULL,
+  PRIMARY KEY (plan_id, changed_on)
+);
+
 CREATE TABLE IF NOT EXISTS recurring_bills (
   id       TEXT PRIMARY KEY,
   user_id  TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,

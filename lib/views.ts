@@ -1,7 +1,7 @@
 import type { Ctx } from './data';
 import { db, today } from './data';
 import {
-  addDays, computeDay, dayOfMonth, isEligible, monthHistory, offerBudgetReview, reserveFor, spendingEffect,
+  addDays, computeDay, dayOfMonth, isEligible, lastPlanChange, monthHistory, offerBudgetReview, reserveFor, spendingEffect,
   tomorrowEstimate, unpaidBills, vnDate, weekday, RANGE_MIDPOINT,
 } from './engine';
 
@@ -33,8 +33,9 @@ export function overview(ctx: Ctx) {
     card: {
       ...t,
       tomorrow: t.state === 'usedup' ? tomorrowEstimate(ctx.plan, ctx.txs, ctx.estimates, ctx.today) : null,
-      reviewOffer: !!ctx.plan && t.state !== 'exhausted' && offerBudgetReview(monthHistory(ctx.plan, ctx.txs, ctx.estimates, ctx.today), ctx.today),
+      reviewOffer: !!ctx.plan && t.state !== 'exhausted' && offerBudgetReview(monthHistory(ctx.plan, ctx.txs, ctx.estimates, ctx.today), ctx.today, lastPlanChange(ctx.plan)),
     },
+    notify: { goodNews: !ctx.user.goodnews_opt_out, sunday: !ctx.user.sunday_opt_out },
     eligible: isEligible(ctx.txs, ctx.today),
     month: ctx.plan ? { budget: ctx.plan.budget, goal: ctx.plan.goal, spent: spentMonth } : null,
     upcoming: upcoming.map((b) => ({ name: b.name, dueDay: b.dueDay, amount: b.amount })),
