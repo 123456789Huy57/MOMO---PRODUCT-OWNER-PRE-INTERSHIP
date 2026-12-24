@@ -1,6 +1,6 @@
 'use client';
 import Link from 'next/link';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { vnd, type CardState } from '@/lib/engine';
 import { track } from '@/lib/client';
 import { PlusIcon } from './ui';
@@ -33,10 +33,21 @@ export interface CardData {
   state: CardState; allowance: number; remaining: number; spentToday: number; D: number; date: string; tomorrow?: number | null; reviewOffer?: boolean;
 }
 
-export default function AllowanceCard({ data, trackView = true }: { data: CardData; trackView?: boolean }) {
+// What this person last saw today. After a payment the card starts from that amount, so the change is visible.
+let seen: { who: string; date: string; remaining: number; usedPct: number } | null = null;
+
+export default function AllowanceCard({ data, who = '', trackView = true }: { data: CardData; who?: string; trackView?: boolean }) {
   const t = THEME[data.state];
   const day = Number(data.date.slice(8, 10));
   const usedPct = data.allowance > 0 ? Math.min(100, Math.max(0, Math.round(((data.allowance - data.remaining) / data.allowance) * 100))) : 0;
+  const [shown, setShown] = useState(() => (seen && seen.who === who && seen.date === data.date ? seen : { remaining: data.remaining, usedPct }));
+  const [changed, setChanged] = useState(false);
+  useEffect(() => {
+    seen = { who, date: data.date, remaining: data.remaining, usedPct };
+    if (shown.remaining === data.remaining && shown.usedPct === usedPct) return;
+    const id = setTimeout(() => { setChanged(true); setShown({ remaining: data.remaining, usedPct }); }, 140);
+    return () => clearTimeout(id);
+  }, [who, data.date, data.remaining, usedPct, shown]);
   useEffect(() => {
     if (trackView && data.state !== 'notsetup') {
       const id = setTimeout(() => track('allowance_card_viewed', { state: data.state, amount: data.remaining, days_left: data.D }), 1000);
@@ -60,11 +71,11 @@ export default function AllowanceCard({ data, trackView = true }: { data: CardDa
           <>
             <div className="flex flex-col">
               <span className="text-body font-medium">Hôm nay bạn còn tiêu được</span>
-              <span className="num font-display text-[40px] leading-[48px]" aria-live="polite">{vnd(Math.max(0, data.remaining))}</span>
+              <span className="num font-display text-[40px] leading-[48px]" aria-live="polite"><span key={shown.remaining} className={`inline-block ${changed ? 'a-rise' : ''}`}>{vnd(Math.max(0, shown.remaining))}</span></span>
             </div>
             <div className="flex flex-col gap-1.5">
               <div className={`h-1.5 overflow-hidden rounded-full ${t.track}`}>
-                <div className={`h-1.5 rounded-full ${t.bar}`} style={{ width: `${usedPct}%` }} />
+                <div className={`slide h-1.5 rounded-full ${t.bar}`} style={{ transform: `translateX(${shown.usedPct - 100}%)` }} />
               </div>
               <span className="num text-desc">
                 {data.spentToday > 0 ? `Đã tiêu ${vnd(data.spentToday)} trên ${vnd(data.allowance)} của hôm nay` : 'Chưa tiêu khoản nào hôm nay. Phần dư sẽ cộng vào các ngày sau.'}
@@ -110,7 +121,7 @@ export default function AllowanceCard({ data, trackView = true }: { data: CardDa
         {(data.state === 'normal' || data.state === 'low' || data.state === 'usedup') && (
           <div className="flex flex-wrap items-center justify-between gap-y-1 border-t pt-2" style={{ borderColor: t.line }}>
             <Link href="/explain" className="flex min-h-9 items-center whitespace-nowrap text-header-s font-semibold underline underline-offset-4">Vì sao là con số này?</Link>
-            <Link href="/quick-add" className={`flex min-h-9 items-center gap-1 whitespace-nowrap rounded-s px-2 text-header-s font-semibold ${t.btn}`}>
+            <Link href="/quick-add" className={`press flex min-h-9 items-center gap-1 whitespace-nowrap rounded-s px-2 text-header-s font-semibold ${t.btn}`}>
               <PlusIcon />Tiêu ngoài MoMo
             </Link>
           </div>

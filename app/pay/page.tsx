@@ -41,7 +41,7 @@ export default function Pay() {
     return (
       <main className="flex min-h-dvh flex-col">
         <section aria-label="Kết quả" className="flex flex-col items-center gap-2.5 bg-white px-6 pb-6 pt-14 text-center">
-          <span className="flex h-16 w-16 items-center justify-center rounded-full bg-okbg">
+          <span className="a-pop flex h-16 w-16 items-center justify-center rounded-full bg-okbg">
             <svg width="32" height="32" viewBox="0 0 24 24" role="img" aria-label="Thành công"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#2A9F47" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
           </span>
           <h1 className="font-display text-header-m">Thanh toán thành công</h1>
@@ -50,7 +50,7 @@ export default function Pay() {
         </section>
 
         {done.line && (
-          <section aria-label="Tiền tiêu hôm nay" className="mx-4 mt-4 flex items-center gap-3 rounded-m bg-tonal p-4">
+          <section aria-label="Tiền tiêu hôm nay" style={{ animationDelay: '80ms' }} className="a-rise mx-4 mt-4 flex items-center gap-3 rounded-m bg-tonal p-4">
             <div className="flex flex-1 flex-col">
               {done.line.state === 'usedup' ? (
                 <>

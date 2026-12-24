@@ -16,6 +16,8 @@
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.5.16",
+    "@fontsource-variable/momo-trust-sans": "^5.3.1",
+    "@fontsource/momo-trust-display": "^5.3.1",
     "@neondatabase/serverless": "^1.2.1",
     "next": "^15.5.29",
     "react": "^19.3.1",

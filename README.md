@@ -32,10 +32,11 @@ Bài làm cá nhân của Nguyễn Quang Huy ở vai trò Product Owner, theo đ
 | Lệnh | Kiểm tra điều gì |
 |---|---|
 | `npm test` | Công thức và 14 business rule, ví dụ tính tay và tháng 30 ngày trong báo cáo Part 2, phần đọc câu |
-| `npm run build && npm run e2e` | US01 đến US10, ghi nhanh bằng AI và đổi ngân sách, chạy trên trình duyệt |
+| `npm run build && npm run e2e` | US01 đến US10, ghi nhanh bằng AI, đổi ngân sách và thử trước một khoản, chạy trên trình duyệt |
 | `npm run sim` | 3 persona trong 30 ngày, ghi ra `sim/out/simulation.csv` và `summary.csv` |
 | `npm run bench` | Tính cho 420.000 người dùng, ghi ra `sim/out/bench-engine.json` |
 | `npm run latency` | Thời gian cộng thêm vào lúc thanh toán (cần chạy app trước), ghi ra `sim/out/latency.json` |
+| `npm run eval:check` | Rule đọc câu không được kém ngưỡng trong `data/ai-eval/thresholds.json`, không gọi Gemini, không ghi file. CI chạy lệnh này |
 | `npm run eval:ai` | Chấm rule và Gemini trên bộ câu có đáp án, ghi ra `sim/out/ai-eval.json` và CSV từng câu |
 
 ## Cách dùng AI
@@ -43,7 +44,9 @@ Bài làm cá nhân của Nguyễn Quang Huy ở vai trò Product Owner, theo đ
 **Trong sản phẩm.** Người dùng gõ "phở 50, gửi xe 5k, chợ 120 nghìn". Gemini tách thành từng khoản, người dùng sửa hoặc xóa rồi xác nhận thì mới ghi.
 
 - `lib/ai/gemini.ts`: prompt và khuôn JSON bắt buộc, nhiệt độ 0, quá 5 giây thì bỏ.
-- `lib/ai/rules.ts`: đọc bằng rule, không cần mạng. Dùng khi Gemini lỗi, và là mốc để so sánh.
+- `lib/ai/rules.ts`: đọc bằng rule, không cần mạng. Dùng khi Gemini lỗi hoặc hết lượt gọi, và là mốc để so sánh.
+- `lib/ai/limit.ts`: giới hạn số lần gọi Gemini cho mỗi người và cho cả ứng dụng. Hết lượt thì rule đọc thay.
+- Ngưỡng chất lượng, đường lùi và cách tắt Gemini: [`docs/ai-quality.md`](docs/ai-quality.md).
 - `lib/ai/parse.ts`: kiểm tra mọi kết quả trước khi hiện ra: số tiền hợp lệ, tối đa 10 khoản, cảnh báo khoản từ 5 triệu.
 - AI không tính tiền tiêu hôm nay. Con số đó luôn do công thức trong `lib/engine` tính.
 - Event `allowance_ai_confirmed` ghi số khoản người dùng phải sửa hoặc xóa, để biết AI đọc sai nhiều hay ít khi chạy thật.
@@ -72,6 +75,7 @@ Nút đồng hồ màu xám ở mép phải là công cụ demo: đổi persona 
 | `/pay` | Thanh toán giả lập và dòng "hôm nay còn tiêu được" (timeout 300 ms) |
 | `/calendar` | Lịch tháng |
 | `/quick-add` | Gõ nhanh bằng câu (AI) hoặc nhập số tiền |
+| `/try` | Thử trước một khoản, thêm sau khi nộp case |
 | `/sunday` | Ước lượng Chủ nhật |
 | `/settings` | Cài đặt, tắt tính năng |
 | `/admin/funnel` | Bảng event của prototype |
@@ -79,9 +83,15 @@ Nút đồng hồ màu xám ở mép phải là công cụ demo: đổi persona 
 ## Tài liệu kèm theo
 
 - `docs/business-rules.md`: 14 business rule và nơi kiểm chứng.
+- `docs/ai-quality.md`: ngưỡng, đường lùi và giới hạn của phần đọc câu bằng AI.
+- `docs/after-the-case.md`: những phần thêm sau khi nộp case và lý do.
 - `docs/heuristic-review-ai.md`: 9 vấn đề giao diện và cách sửa.
 - `docs/heuristic-evaluation.md`: phiếu đánh giá theo 10 nguyên tắc của Nielsen, in ra đưa người đánh giá.
 - `data/ai-eval/`: bộ câu test có đáp án.
+
+## Thêm sau khi nộp case
+
+Ngày 25/12/2026, có AI hỗ trợ: màn hình Thử trước một khoản, giới hạn số lần gọi Gemini, ngưỡng chấm rule trong CI, hiệu ứng khi số tiền đổi. Các phần này không nằm trong phạm vi, RICE và ước lượng của case. Lý do và cách đo: [`docs/after-the-case.md`](docs/after-the-case.md).
 
 ## Chạy bộ đánh giá AI
 
@@ -99,6 +109,7 @@ Gói miễn phí của Gemini cho phép Google dùng nội dung gửi lên để
 3. Vào https://vercel.com, **Add New → Project**, chọn repo, rồi thêm Environment Variables:
    - `DATABASE_URL`: chuỗi Neon.
    - `GEMINI_API_KEY`, `GEMINI_MODEL`: như trên.
+   - `AI_LIMIT_*`: không bắt buộc, xem `.env.example`. Đặt `AI_LIMIT_APP_DAY=0` để tắt Gemini.
    - `CRON_SECRET`: một chuỗi ngẫu nhiên. Vercel Cron gọi `/api/jobs/recompute` lúc 17:00 UTC (00:00 giờ Việt Nam).
    - `DEMO_TOOLS`: để trống khi demo cho thầy hoặc mentor, đặt `off` nếu không muốn người khác đổi dữ liệu.
 4. Bấm Deploy. Bảng tự tạo và dữ liệu tự seed ở lần truy cập đầu.

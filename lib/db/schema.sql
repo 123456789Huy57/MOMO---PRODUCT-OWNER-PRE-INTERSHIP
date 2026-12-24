@@ -93,7 +93,7 @@ CREATE TABLE IF NOT EXISTS events (
     'allowance_calendar_viewed','allowance_success_line_viewed','allowance_explain_opened',
     'allowance_quick_add','allowance_not_spending','allowance_estimate_answered',
     'allowance_goodnews_sent','allowance_goodnews_opened','allowance_settings_changed',
-    'allowance_ai_parsed','allowance_ai_confirmed')),
+    'allowance_ai_parsed','allowance_ai_confirmed','allowance_tried')),
   props    JSONB NOT NULL DEFAULT '{}',
   at       TIMESTAMPTZ NOT NULL DEFAULT now()
 );
@@ -105,4 +105,4 @@ ALTER TABLE events ADD CONSTRAINT events_name_check CHECK (name IN (
     'allowance_calendar_viewed','allowance_success_line_viewed','allowance_explain_opened',
     'allowance_quick_add','allowance_not_spending','allowance_estimate_answered',
     'allowance_goodnews_sent','allowance_goodnews_opened','allowance_settings_changed',
-    'allowance_ai_parsed','allowance_ai_confirmed'));
+    'allowance_ai_parsed','allowance_ai_confirmed','allowance_tried'));

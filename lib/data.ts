@@ -49,15 +49,26 @@ export async function loadCtx(uid?: string): Promise<Ctx> {
   const now = user.demo_now ? new Date(user.demo_now) : new Date();
   const today = vnDate(now);
   const month = monthOf(today);
-  const [p] = await d.query<{ id: number; month: string; budget_b: string; goal_g: string; status: string }>(
-    `SELECT * FROM allowance_plans WHERE user_id = $1 AND month = $2 AND status = 'active'`, [id, month]);
-  const bills = (await d.query<{ id: string; payee: string; due_day: number; amount: string }>(
-    'SELECT * FROM recurring_bills WHERE user_id = $1 ORDER BY due_day', [id])).map((b) => ({ ...b, amount: num(b.amount) }));
+  // These four do not depend on each other. Neon answers over HTTP, so asking together saves round trips.
+  const [[p], billRows, rows, estimateRows] = await Promise.all([
+    d.query<{ id: number; month: string; budget_b: string; goal_g: string; status: string }>(
+      `SELECT * FROM allowance_plans WHERE user_id = $1 AND month = $2 AND status = 'active'`, [id, month]),
+    d.query<{ id: string; payee: string; due_day: number; amount: string }>(
+      'SELECT * FROM recurring_bills WHERE user_id = $1 ORDER BY due_day', [id]),
+    // Only transactions up to "now" exist from the user's point of view (demo clock).
+    d.query<{ id: string; amount: string; type: Transaction['type']; source: Transaction['source']; merchant: string; category: string; not_spending: boolean; bill_id: string | null; occurred_at: string }>(
+      'SELECT * FROM transactions WHERE user_id = $1 AND occurred_at <= $2 ORDER BY occurred_at', [id, now.toISOString()]),
+    d.query<{ answered_on: string | Date; range: EstimateRange }>(
+      'SELECT answered_on, range FROM weekly_estimates WHERE user_id = $1', [id]),
+  ]);
+  const bills = billRows.map((b) => ({ ...b, amount: num(b.amount) }));
   let plan: Ctx['plan'] = null;
   if (p) {
-    const pb = await d.query<{ bill_id: string; amount: string; kept: boolean }>('SELECT * FROM planned_bills WHERE plan_id = $1', [p.id]);
-    const past = await d.query<{ changed_on: string | Date; budget_b: string; goal_g: string }>(
-      'SELECT changed_on, budget_b, goal_g FROM plan_versions WHERE plan_id = $1', [p.id]);
+    const [pb, past] = await Promise.all([
+      d.query<{ bill_id: string; amount: string; kept: boolean }>('SELECT * FROM planned_bills WHERE plan_id = $1', [p.id]),
+      d.query<{ changed_on: string | Date; budget_b: string; goal_g: string }>(
+        'SELECT changed_on, budget_b, goal_g FROM plan_versions WHERE plan_id = $1', [p.id]),
+    ]);
     plan = {
       past: past.map((v) => ({ changedOn: dateCol(v.changed_on), budget: num(v.budget_b), goal: num(v.goal_g) })),
       id: p.id, month: p.month, budget: num(p.budget_b), goal: num(p.goal_g),
@@ -67,15 +78,11 @@ export async function loadCtx(uid?: string): Promise<Ctx> {
       }),
     };
   }
-  // Only transactions up to "now" exist from the user's point of view (demo clock).
-  const rows = await d.query<{ id: string; amount: string; type: Transaction['type']; source: Transaction['source']; merchant: string; category: string; not_spending: boolean; bill_id: string | null; occurred_at: string }>(
-    'SELECT * FROM transactions WHERE user_id = $1 AND occurred_at <= $2 ORDER BY occurred_at', [id, now.toISOString()]);
   const txs = rows.map((r) => ({
     id: r.id, amount: num(r.amount), type: r.type, source: r.source, merchant: r.merchant, category: r.category,
     notSpending: r.not_spending, billId: r.bill_id, occurredAt: new Date(r.occurred_at).toISOString(),
   }));
-  const estimates = (await d.query<{ answered_on: string | Date; range: EstimateRange }>(
-    'SELECT answered_on, range FROM weekly_estimates WHERE user_id = $1', [id]))
+  const estimates = estimateRows
     .map((e) => ({ answeredOn: dateCol(e.answered_on), range: e.range }));
   return { user, now, today, plan, txs, estimates, bills };
 }

@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 export function BackIcon() {
   return (
@@ -59,13 +59,13 @@ export function Section({ label, className = '', children }: { label: string; cl
 export function PrimaryButton({ children, onClick, href, disabled, type = 'button', className = '' }: {
   children: React.ReactNode; onClick?: () => void; href?: string; disabled?: boolean; type?: 'button' | 'submit'; className?: string;
 }) {
-  const cls = `flex h-12 w-full items-center justify-center rounded-s bg-primary px-4 text-header font-bold text-white disabled:bg-line2 ${className}`;
+  const cls = `press flex h-12 w-full items-center justify-center rounded-s bg-primary px-4 text-header font-bold text-white disabled:bg-line2 ${className}`;
   if (href) return <Link href={href} className={cls}>{children}</Link>;
   return <button type={type} onClick={onClick} disabled={disabled} className={cls}>{children}</button>;
 }
 
 export function SecondaryButton({ children, onClick, href, className = '' }: { children: React.ReactNode; onClick?: () => void; href?: string; className?: string }) {
-  const cls = `flex h-12 w-full items-center justify-center rounded-s border border-primary bg-white px-4 text-header font-bold text-pinkdeep ${className}`;
+  const cls = `press flex h-12 w-full items-center justify-center rounded-s border border-primary bg-white px-4 text-header font-bold text-pinkdeep ${className}`;
   if (href) return <Link href={href} className={cls}>{children}</Link>;
   return <button type="button" onClick={onClick} className={cls}>{children}</button>;
 }
@@ -73,14 +73,29 @@ export function SecondaryButton({ children, onClick, href, className = '' }: { c
 export function Chip({ on, onClick, children, className = '' }: { on: boolean; onClick: () => void; children: React.ReactNode; className?: string }) {
   return (
     <button type="button" aria-pressed={on} onClick={onClick}
-      className={`min-h-10 rounded-full border px-3.5 text-header-s font-semibold ${on ? 'border-primary bg-primary text-white' : 'border-line2 bg-white text-ink'} ${className}`}>
+      className={`press min-h-10 rounded-full border px-3.5 text-header-s font-semibold ${on ? 'border-primary bg-primary text-white' : 'border-line2 bg-white text-ink'} ${className}`}>
       {children}
     </button>
   );
 }
 
+/** Lets a sheet slide out before `done` runs (at once when the user prefers reduced motion). */
+export function useClosing(done: () => void) {
+  const [closing, setClosing] = useState(false);
+  const last = useRef(done);
+  last.current = done;
+  const close = useCallback(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { last.current(); return; }
+    setClosing(true);
+    setTimeout(() => { last.current(); }, 180);
+  }, []);
+  return { closing, close };
+}
+
 /** Bottom sheet over a 50% black scrim (momo-kits BottomSheet). */
-export function Sheet({ label, onClose, children }: { label: string; onClose: () => void; children: React.ReactNode }) {
+export function Sheet({ label, onClose, closing = false, children }: { label: string; onClose: () => void; closing?: boolean; children: React.ReactNode }) {
+  const box = useRef<HTMLElement>(null);
+  useEffect(() => { box.current?.focus({ preventScroll: true }); }, []); // the screen reader starts at the sheet, not behind it
   const close = useRef(onClose);
   close.current = onClose;
   useEffect(() => {
@@ -89,9 +104,9 @@ export function Sheet({ label, onClose, children }: { label: string; onClose: ()
     return () => window.removeEventListener('keydown', onKey);
   }, []);
   return (
-    <div className="fixed inset-0 z-40 mx-auto flex max-w-[430px] flex-col justify-end">
-      <button type="button" aria-label="Đóng" onClick={onClose} className="absolute inset-0 bg-black/50" />
-      <section role="dialog" aria-label={label} className="relative flex max-h-[90dvh] flex-col gap-3.5 overflow-y-auto rounded-t-l bg-white px-4 pb-6 pt-2">
+    <div className={`fixed inset-0 z-40 mx-auto flex max-w-[430px] flex-col justify-end overflow-hidden ${closing ? 'closing' : ''}`}>
+      <button type="button" aria-label="Đóng" onClick={onClose} className="scrim absolute inset-0 bg-black/50" />
+      <section ref={box} tabIndex={-1} role="dialog" aria-modal="true" aria-label={label} className="sheet relative outline-none flex max-h-[90dvh] flex-col gap-3.5 overflow-y-auto rounded-t-l bg-white px-4 pb-6 pt-2">
         <span aria-hidden="true" className="mx-auto h-1 w-10 rounded-s bg-line2" />
         {children}
       </section>

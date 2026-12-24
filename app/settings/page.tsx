@@ -19,9 +19,9 @@ export default function Settings() {
   const [sunday, setSunday] = useState(true);
   const [err, setErr] = useState('');
   useEffect(() => {
-    api<State>('/api/state').then((r) => { setS(r); setGoodnews(r.notify.goodNews); setSunday(r.notify.sunday); if (r.month) { setBudget(r.month.budget); setGoal(r.month.goal); } });
+    api<State>('/api/state').then((r) => { setS(r); setGoodnews(r.notify.goodNews); setSunday(r.notify.sunday); if (r.month) { setBudget(r.month.budget); setGoal(r.month.goal); } }).catch((e) => setErr(e.message));
   }, []);
-  if (!s) return <main><Header title="Cài đặt tiền tiêu hôm nay" back="/" /><Spinner /></main>;
+  if (!s) return <main><Header title="Cài đặt tiền tiêu hôm nay" back="/" />{err ? <div className="p-4"><ErrorNote message={err} /></div> : <Spinner />}</main>;
   if (!s.month) return <main><Header title="Cài đặt tiền tiêu hôm nay" back="/" /><p className="p-4 text-body">Bạn chưa thiết lập tháng này.</p></main>;
 
   const preview = allowanceFormula(budget, goal, s.card.S, s.card.R, s.card.D, s.card.E);

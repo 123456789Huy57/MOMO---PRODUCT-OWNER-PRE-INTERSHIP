@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from 'next';
+import './fonts.css';
 import './globals.css';
 import DemoBar from '@/components/DemoBar';
 
@@ -11,11 +12,6 @@ export const viewport: Viewport = { width: 'device-width', initialScale: 1, them
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="vi">
-      <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
-        <link href="https://fonts.googleapis.com/css2?family=Momo+Trust+Display&family=Momo+Trust+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-      </head>
       <body>
         <div className="relative mx-auto min-h-dvh max-w-[430px] overflow-x-hidden bg-page shadow-light" style={{ backgroundImage: 'linear-gradient(180deg, #FDCADE 0px, #F2F2F6 154px)', backgroundRepeat: 'no-repeat' }}>
           {children}

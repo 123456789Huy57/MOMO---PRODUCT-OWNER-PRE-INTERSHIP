@@ -169,3 +169,36 @@ test('Settings remember a notification that was turned off', async ({ page }) =>
   await expect(page.getByRole('switch', { name: /Tin tốt buổi sáng/ })).not.toBeChecked();
   await expect(page.getByRole('switch', { name: /Ước lượng Chủ nhật/ })).toBeChecked();
 });
+
+test('Try a purchase: shows today and the days after, saves nothing', async ({ page }) => {
+  await as(page, 'trang');
+  await page.goto('/');
+  await page.getByRole('link', { name: /Thử trước một khoản/ }).click();
+  const result = page.getByRole('region', { name: 'Kết quả thử' });
+  await expect(result).toContainText('Nhập số tiền');
+  const input = page.getByLabel('Khoản sắp mua khoảng bao nhiêu?');
+  await input.fill('50000');
+  await expect(result).toContainText('Vừa trong phần hôm nay');
+  await expect(result).toContainText(money(40_000));
+  await input.fill('130000');
+  await expect(result).toContainText(`Quá phần hôm nay ${money(40_000)}`);
+  await expect(result).toContainText(money(87_000)); // the same tomorrow as US06 after really paying
+  await input.fill('2000000');
+  await expect(result).toContainText(`Quá phần còn lại của tháng ${money(200_000)}`);
+  await input.press('Backspace'); // the cursor is after "đ"
+  await expect(input).toHaveValue(money(200_000));
+  await page.waitForTimeout(1400); // the event is sent once the amount stops changing
+  await page.getByRole('button', { name: 'Xong' }).click();
+  await page.waitForURL('/');
+  const s = await state(page);
+  expect(s.card.remaining).toBe(90_000);
+  const f = await (await page.request.get('/api/admin/funnel')).json();
+  const e = f.recent.find((x: { name: string }) => x.name === 'allowance_tried');
+  expect(JSON.stringify(e.props)).not.toContain('000'); // the amount is not logged
+});
+
+test('Try a purchase before set-up points to set-up', async ({ page }) => {
+  await as(page, 'khoa');
+  await page.goto('/try');
+  await expect(page.getByRole('link', { name: 'Bắt đầu thiết lập' })).toBeVisible();
+});

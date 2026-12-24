@@ -34,9 +34,9 @@ export default function DemoBar() {
         </span>
       </button>
       {open && (
-        <div className="fixed inset-0 z-50 mx-auto flex max-w-[430px] flex-col justify-end">
-          <button type="button" aria-label="Đóng" className="absolute inset-0 bg-black/50" onClick={() => setOpen(false)} />
-          <section role="dialog" aria-label="Công cụ demo" className="relative flex flex-col gap-4 rounded-t-l bg-white px-4 pb-6 pt-4">
+        <div className="fixed inset-0 z-50 mx-auto flex max-w-[430px] flex-col justify-end overflow-hidden">
+          <button type="button" aria-label="Đóng" className="scrim absolute inset-0 bg-black/50" onClick={() => setOpen(false)} />
+          <section role="dialog" aria-label="Công cụ demo" className="sheet relative flex flex-col gap-4 rounded-t-l bg-white px-4 pb-6 pt-4">
             <div>
               <h2 className="text-header font-bold">Công cụ demo</h2>
               <p className="text-desc text-hint">Chỉ dùng khi trình bày. Dữ liệu là giả lập.</p>

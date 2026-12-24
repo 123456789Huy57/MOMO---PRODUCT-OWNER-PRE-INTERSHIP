@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import Tabs from '@/components/Tabs';
-import { Header, PrototypeTag, Section, Spinner } from '@/components/ui';
+import { ErrorNote, Header, PrototypeTag, Section, Spinner } from '@/components/ui';
 import { api, track } from '@/lib/client';
 import { daysInMonth, vnd, vndShort, weekday, type CardState } from '@/lib/engine';
 
@@ -11,6 +11,7 @@ const WD = ['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 
 /** S3: the allowance of each past day and today (FR08). */
 export default function CalendarPage() {
   const [m, setM] = useState<Month | null>(null);
+  const [err, setErr] = useState('');
   const [sel, setSel] = useState<string | null>(null);
   useEffect(() => {
     api<Month>('/api/allowance/month').then((r) => {
@@ -19,9 +20,9 @@ export default function CalendarPage() {
       setSel(prev);
       const t = r.days.find((d) => d.date === r.today);
       track('allowance_calendar_viewed', { state: t?.state ?? 'notsetup' });
-    });
+    }).catch((e) => setErr(e.message));
   }, []);
-  if (!m) return <main><Header title="Quản lý chi tiêu" back={null} right={<PrototypeTag />} /><Tabs active="calendar" /><Spinner /></main>;
+  if (!m) return <main><Header title="Quản lý chi tiêu" back={null} right={<PrototypeTag />} /><Tabs active="calendar" />{err ? <div className="p-4"><ErrorNote message={err} /></div> : <Spinner />}</main>;
 
   const first = `${m.month}-01`;
   const lead = (weekday(first) + 6) % 7;
@@ -56,11 +57,12 @@ export default function CalendarPage() {
                   const today = date === m.today;
                   const under = d && !today && d.spent <= d.allowance;
                   return (
-                    <button key={date} type="button" disabled={!d} onClick={() => setSel(date)} aria-label={`Ngày ${i + 1}${d && !today ? (under ? ', tiêu trong mức' : ', tiêu quá mức') : ''}`} aria-pressed={sel === date}
+                    <button key={date} type="button" disabled={!d} onClick={() => setSel(date)} aria-pressed={sel === date}
                       className={`flex min-h-[52px] flex-col items-center justify-center gap-0.5 rounded-[10px] ${today ? 'bg-brand text-white' : sel === date ? 'border-[1.5px] border-primary bg-selected' : ''} ${!d ? 'text-[#6B6B6B]' : ''}`}>
-                      <span className="text-header-s font-semibold">{i + 1}</span>
+                      <span className="text-header-s font-semibold"><span className="sr-only">Ngày </span>{i + 1}</span>
                       <span className="num text-[10px] font-semibold leading-3">{d ? vndShort(d.allowance) : ''}</span>
                       <span aria-hidden="true" className={`h-[5px] w-[5px] ${!d || today ? 'bg-transparent' : under ? 'rounded-full bg-ok' : 'rotate-45 bg-[#8A8A8A]'}`} />
+                      {d && !today && <span className="sr-only">{under ? 'tiêu trong mức' : 'tiêu quá mức'}</span>}
                     </button>
                   );
                 })}
@@ -71,13 +73,15 @@ export default function CalendarPage() {
               </div>
             </Section>
             {s && sel && (
-              <Section label="Ngày đã chọn" className="flex flex-col gap-1.5">
+              <Section label="Ngày đã chọn">
+               <div key={sel} className="a-appear flex flex-col gap-1.5">
                 <h2 className="text-header font-bold">{WD[weekday(sel)]}, {Number(sel.slice(8))}/{Number(sel.slice(5, 7))}</h2>
                 <div className="grid grid-cols-2 gap-2">
                   <div className="flex flex-col"><span className="text-desc text-hint">Được tiêu</span><span className="num text-header font-bold">{vnd(s.allowance)}</span></div>
                   <div className="flex flex-col"><span className="text-desc text-hint">Đã tiêu</span><span className="num text-header font-bold">{vnd(s.spent)}</span></div>
                 </div>
                 <p className="text-body text-ink2">{note}</p>
+               </div>
               </Section>
             )}
           </>

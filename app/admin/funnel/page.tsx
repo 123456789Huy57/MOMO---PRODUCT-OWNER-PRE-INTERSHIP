@@ -9,7 +9,7 @@ const ORDER = [
   'allowance_setup_viewed', 'allowance_setup_completed', 'allowance_card_viewed', 'allowance_calendar_viewed',
   'allowance_success_line_viewed', 'allowance_explain_opened', 'allowance_quick_add', 'allowance_not_spending',
   'allowance_estimate_answered', 'allowance_goodnews_sent', 'allowance_goodnews_opened', 'allowance_settings_changed',
-  'allowance_ai_parsed', 'allowance_ai_confirmed',
+  'allowance_ai_parsed', 'allowance_ai_confirmed', 'allowance_tried',
 ];
 
 /** Events logged by the prototype, read straight from the events table (tracking plan, US10). */

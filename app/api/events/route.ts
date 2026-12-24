@@ -3,7 +3,7 @@ import { ok, bad } from '@/lib/http';
 
 const CLIENT_EVENTS = new Set([
   'allowance_setup_viewed', 'allowance_card_viewed', 'allowance_calendar_viewed', 'allowance_success_line_viewed',
-  'allowance_explain_opened', 'allowance_goodnews_opened',
+  'allowance_explain_opened', 'allowance_goodnews_opened', 'allowance_tried',
 ]);
 
 /** Client-side events of the tracking plan; server-side ones are logged inside their own routes. */

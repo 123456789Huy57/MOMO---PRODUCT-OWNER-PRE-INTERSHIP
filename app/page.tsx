@@ -72,7 +72,14 @@ export default function Overview() {
                 <p className="text-body">Tính năng đang mở cho người dùng có từ 15 giao dịch MoMo trong 30 ngày gần nhất.</p>
               </Section>
             ) : (
-              <AllowanceCard data={s.card} />
+              <AllowanceCard data={s.card} who={s.user.id} />
+            )}
+
+            {['normal', 'low', 'usedup'].includes(s.card.state) && (
+              <Link href="/try" className="press flex min-h-12 items-center justify-between gap-3 rounded-m bg-white px-4 text-body">
+                <span>Sắp mua gì đó?</span>
+                <span className="text-header-s font-semibold text-pinkdeep">Thử trước một khoản</span>
+              </Link>
             )}
 
             {s.month && (

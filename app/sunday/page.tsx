@@ -1,7 +1,7 @@
 'use client';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { ErrorNote, PrimaryButton, SecondaryButton, Sheet } from '@/components/ui';
+import { ErrorNote, PrimaryButton, SecondaryButton, Sheet, useClosing } from '@/components/ui';
 import { api } from '@/lib/client';
 import { RANGE_MIDPOINT, floor1000, vnd, type EstimateRange } from '@/lib/engine';
 
@@ -15,15 +15,16 @@ const OPTIONS: { id: EstimateRange; label: string }[] = [
 /** S7: one-tap weekly estimate of off-MoMo spending (FR13, BR11). */
 export default function Sunday() {
   const router = useRouter();
+  const { closing, close } = useClosing(() => router.push('/'));
   const [pick, setPick] = useState<EstimateRange>('under200');
   const [err, setErr] = useState('');
   const e = floor1000(RANGE_MIDPOINT[pick] / 7);
   async function save(skipped = false) {
-    try { await api('/api/estimates', { method: 'POST', json: skipped ? { skipped: true } : { range: pick } }); router.push('/'); }
+    try { await api('/api/estimates', { method: 'POST', json: skipped ? { skipped: true } : { range: pick } }); close(); }
     catch (x) { setErr((x as Error).message); }
   }
   return (
-    <Sheet label="Ước lượng tuần này" onClose={() => router.push('/')}>
+    <Sheet label="Ước lượng tuần này" onClose={close} closing={closing}>
       <div className="flex flex-col gap-1">
         <h1 className="font-display text-[20px] leading-7">Tuần này bạn tiêu ngoài MoMo khoảng bao nhiêu?</h1>
         <p className="text-body text-hint">Chỉ cần ước lượng. Tiền mặt, chuyển khoản ngân hàng, thẻ.</p>

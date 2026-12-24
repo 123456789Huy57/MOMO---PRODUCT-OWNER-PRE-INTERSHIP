@@ -4,3 +4,4 @@ export * from './money';
 export * from './rules';
 export * from './allowance';
 export * from './suggest';
+export * from './tryout';

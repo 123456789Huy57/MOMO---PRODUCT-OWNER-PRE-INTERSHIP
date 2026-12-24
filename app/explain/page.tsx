@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { Header, Section, Spinner } from '@/components/ui';
+import { ErrorNote, Header, Section, Spinner } from '@/components/ui';
 import { api, track } from '@/lib/client';
 import { vnd, type DayResult } from '@/lib/engine';
 
@@ -13,12 +13,13 @@ type Explain = DayResult & {
 /** S4: every term of the formula and how much of the spending MoMo can see (FR10, US07). */
 export default function ExplainPage() {
   const [x, setX] = useState<Explain | null>(null);
+  const [err, setErr] = useState('');
   useEffect(() => {
     api<Explain>('/api/allowance/explain').then((r) => {
       setX(r);
       const total = r.viaMomo + r.added;
       track('allowance_explain_opened', { coverage_share: total > 0 ? Math.round((r.viaMomo / total) * 100) / 100 : null });
-    });
+    }).catch((e) => setErr(e.message));
   }, []);
   const month = x ? Number(x.date.slice(5, 7)) : 0;
   const rows = x ? [
@@ -33,7 +34,8 @@ export default function ExplainPage() {
   return (
     <main className="flex flex-col pb-24">
       <Header title="Vì sao là con số này?" back="/" />
-      {!x && <Spinner />}
+      {!x && !err && <Spinner />}
+      {err && <div className="p-4"><ErrorNote message={err} /></div>}
       {x && x.state === 'notsetup' && <p className="p-4 text-body">Bạn chưa thiết lập tiền tiêu hôm nay cho tháng này.</p>}
       {x && x.state !== 'notsetup' && (
         <div className="flex flex-col gap-3 px-4 pt-2">

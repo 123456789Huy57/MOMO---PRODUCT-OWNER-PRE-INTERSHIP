@@ -1,7 +1,7 @@
 'use client';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { CloseIcon, ErrorNote, PrimaryButton, Sheet } from '@/components/ui';
+import { CloseIcon, ErrorNote, PrimaryButton, Sheet, useClosing } from '@/components/ui';
 import { api } from '@/lib/client';
 import { vnd } from '@/lib/engine';
 import { CATEGORIES, CATEGORY_LABEL, type Category, type ParsedItem, type ParseResult } from '@/lib/ai/types';
@@ -15,6 +15,7 @@ type Row = ParsedItem & { key: number; edited: boolean };
  */
 export default function QuickAdd() {
   const router = useRouter();
+  const { closing, close } = useClosing(() => router.push('/'));
   const [s, setS] = useState<State | null>(null);
   const [tab, setTab] = useState<'sentence' | 'amount'>('sentence');
   const [err, setErr] = useState('');
@@ -50,7 +51,7 @@ export default function QuickAdd() {
           items: rows.map(({ label, amount, category, method }) => ({ label, amount, category, method })),
         },
       });
-      router.push('/');
+      close();
     } catch (e) { setErr((e as Error).message); setBusy(false); }
   }
 
@@ -59,7 +60,7 @@ export default function QuickAdd() {
   const [method, setMethod] = useState<'cash' | 'bank'>('cash');
   async function addAmount() {
     setBusy(true); setErr('');
-    try { await api('/api/transactions/quick-add', { method: 'POST', json: { amount, method } }); router.push('/'); }
+    try { await api('/api/transactions/quick-add', { method: 'POST', json: { amount, method } }); close(); }
     catch (e) { setErr((e as Error).message); setBusy(false); }
   }
 
@@ -71,16 +72,17 @@ export default function QuickAdd() {
   const pending = tab === 'sentence' ? rows.reduce((t, r) => t + r.amount, 0) : amount;
 
   return (
-    <Sheet label="Thêm khoản tiêu ngoài MoMo" onClose={() => router.push('/')}>
+    <Sheet label="Thêm khoản tiêu ngoài MoMo" onClose={close} closing={closing}>
       <div className="flex items-center justify-between">
         <h1 className="font-display text-header-m">Thêm khoản tiêu ngoài MoMo</h1>
-        <button type="button" aria-label="Đóng" onClick={() => router.push('/')} className="flex h-11 w-11 items-center justify-center"><CloseIcon /></button>
+        <button type="button" aria-label="Đóng" onClick={close} className="flex h-11 w-11 items-center justify-center"><CloseIcon /></button>
       </div>
 
-      <div role="tablist" className="flex rounded-m bg-page p-1">
+      <div role="tablist" className="relative flex rounded-m bg-page p-1">
+        <span aria-hidden="true" className="slide absolute inset-y-1 left-1 w-[calc(50%-4px)] rounded-s bg-white shadow-light" style={{ transform: `translateX(${tab === 'sentence' ? 0 : 100}%)` }} />
         {([['sentence', 'Gõ nhanh'], ['amount', 'Nhập số tiền']] as const).map(([k, l]) => (
           <button key={k} role="tab" type="button" aria-selected={tab === k} onClick={() => { setTab(k); setErr(''); }}
-            className={`h-9 flex-1 rounded-s text-header-s font-semibold ${tab === k ? 'bg-white text-pinkdeep shadow-light' : 'text-hint'}`}>{l}</button>
+            className={`relative h-9 flex-1 rounded-s text-header-s font-semibold ${tab === k ? 'text-pinkdeep' : 'text-hint'}`}>{l}</button>
         ))}
       </div>
 
@@ -108,7 +110,7 @@ export default function QuickAdd() {
               {result.fallbackReason?.startsWith('limit_') && <p className="text-body text-ink2">Lượt đọc bằng AI tạm hết nên câu này được đọc nhanh theo từ khóa. Số tiền viết bằng chữ có thể bị bỏ sót.</p>}
               {rows.length === 0 && <p className="text-body text-hint">Không tìm thấy khoản chi nào. Hãy ghi kèm số tiền, ví dụ "phở 50".</p>}
               {rows.map((r) => (
-                <div key={r.key} className="flex flex-col gap-1 rounded-m border border-line p-3">
+                <div key={r.key} style={{ animationDelay: `${Math.min(r.key, 5) * 40}ms` }} className="a-rise flex flex-col gap-1 rounded-m border border-line p-3">
                   <div className="flex items-center gap-2">
                     <input aria-label="Tên khoản chi" value={r.label} onChange={(e) => edit(r.key, { label: e.target.value })}
                       className="min-w-0 flex-1 border-b border-dashed border-line2 bg-transparent text-header-s font-semibold focus:border-primary focus:outline-none" />

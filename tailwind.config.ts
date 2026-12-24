@@ -24,8 +24,8 @@ export default {
         headerTint: '#FDCADE', // theme gradient
       },
       fontFamily: {
-        sans: ['"Momo Trust Sans"', 'system-ui', 'sans-serif'],
-        display: ['"Momo Trust Display"', '"Momo Trust Sans"', 'sans-serif'],
+        sans: ['"Momo Trust Sans Variable"', '"Momo Trust Sans"', 'system-ui', 'sans-serif'],
+        display: ['"Momo Trust Display"', '"Momo Trust Sans Variable"', '"Momo Trust Sans"', 'sans-serif'],
       },
       fontSize: {
         // name: [size, lineHeight] from Text/styles.ts

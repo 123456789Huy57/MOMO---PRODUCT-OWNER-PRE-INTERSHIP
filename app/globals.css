@@ -3,7 +3,26 @@
 @tailwind utilities;
 
 html, body { background: #E9E9EE; }
-body { font-family: "Momo Trust Sans", system-ui, sans-serif; color: #303233; -webkit-font-smoothing: antialiased; }
+body { font-family: "Momo Trust Sans Variable", "Momo Trust Sans", system-ui, sans-serif; color: #303233; -webkit-font-smoothing: antialiased; }
 .num { font-variant-numeric: tabular-nums; }
 :focus-visible { outline: 2px solid #A50064; outline-offset: 2px; }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+/* Motion: transform and opacity only. Each effect points at something that has just changed. */
+:root { --ease: cubic-bezier(.22, 1, .36, 1); }
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } }
+@keyframes appear { from { opacity: 0; } }
+@keyframes pop { from { opacity: 0; transform: scale(.8); } }
+@keyframes sheet-in { from { transform: translateY(100%); } }
+@keyframes sheet-out { to { transform: translateY(100%); } }
+@keyframes scrim-out { to { opacity: 0; } }
+.a-rise { animation: rise 220ms var(--ease) backwards; }
+.a-appear { animation: appear 180ms ease-out backwards; }
+.a-pop { animation: pop 240ms var(--ease) backwards; }
+.scrim { animation: appear 200ms ease-out; }
+.sheet { animation: sheet-in 260ms var(--ease); }
+.closing .scrim { animation: scrim-out 180ms ease-out forwards; }
+.closing .sheet { animation: sheet-out 180ms ease-in forwards; }
+.press { transition: transform 120ms ease-out; }
+.press:active:not(:disabled) { transform: scale(.97); }
+.slide { transition: transform 240ms var(--ease); }
+@media (prefers-reduced-motion: reduce) { *, ::before, ::after { transition: none !important; animation: none !important; } .press:active { transform: none !important; } }
