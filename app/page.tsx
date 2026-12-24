@@ -83,7 +83,7 @@ export default function Overview() {
                 </div>
                 <div className="grid grid-cols-7 gap-1">
                   {s.week.map((d) => (
-                    <div key={d.date} className={`flex flex-col items-center gap-1 rounded-m py-2 ${d.today ? 'bg-brand text-white' : d.allowance != null ? 'bg-page' : 'text-[#878787]'}`}>
+                    <div key={d.date} className={`flex flex-col items-center gap-1 rounded-m py-2 ${d.today ? 'bg-brand text-white' : d.allowance != null ? 'bg-page' : 'text-[#6B6B6B]'}`}>
                       <span className="text-desc-xs font-medium">{d.label}</span>
                       <span className="text-header font-bold">{d.day}</span>
                       <span className="num text-desc-xs font-semibold">{d.allowance != null ? vndShort(d.allowance) : '·'}</span>

@@ -1,6 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { useEffect, useRef } from 'react';
 
 export function BackIcon() {
   return (
@@ -80,6 +81,13 @@ export function Chip({ on, onClick, children, className = '' }: { on: boolean; o
 
 /** Bottom sheet over a 50% black scrim (momo-kits BottomSheet). */
 export function Sheet({ label, onClose, children }: { label: string; onClose: () => void; children: React.ReactNode }) {
+  const close = useRef(onClose);
+  close.current = onClose;
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') close.current(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
   return (
     <div className="fixed inset-0 z-40 mx-auto flex max-w-[430px] flex-col justify-end">
       <button type="button" aria-label="Đóng" onClick={onClose} className="absolute inset-0 bg-black/50" />

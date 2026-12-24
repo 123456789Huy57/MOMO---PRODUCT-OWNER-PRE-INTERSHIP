@@ -3,7 +3,7 @@ import './globals.css';
 import DemoBar from '@/components/DemoBar';
 
 export const metadata: Metadata = {
-  title: 'Tiền Tiêu Hôm Nay · Prototype học thuật',
+  title: 'Tiền tiêu hôm nay, prototype học thuật',
   description: 'Prototype của tính năng Tiền Tiêu Hôm Nay cho Quản lý chi tiêu, báo cáo kiến tập UEL.',
 };
 export const viewport: Viewport = { width: 'device-width', initialScale: 1, themeColor: '#FDCADE' };

@@ -57,7 +57,7 @@ export default function CalendarPage() {
                   const under = d && !today && d.spent <= d.allowance;
                   return (
                     <button key={date} type="button" disabled={!d} onClick={() => setSel(date)} aria-label={`Ngày ${i + 1}${d && !today ? (under ? ', tiêu trong mức' : ', tiêu quá mức') : ''}`} aria-pressed={sel === date}
-                      className={`flex min-h-[52px] flex-col items-center justify-center gap-0.5 rounded-[10px] ${today ? 'bg-brand text-white' : sel === date ? 'border-[1.5px] border-primary bg-selected' : ''} ${!d ? 'text-[#878787]' : ''}`}>
+                      className={`flex min-h-[52px] flex-col items-center justify-center gap-0.5 rounded-[10px] ${today ? 'bg-brand text-white' : sel === date ? 'border-[1.5px] border-primary bg-selected' : ''} ${!d ? 'text-[#6B6B6B]' : ''}`}>
                       <span className="text-header-s font-semibold">{i + 1}</span>
                       <span className="num text-[10px] font-semibold leading-3">{d ? vndShort(d.allowance) : ''}</span>
                       <span aria-hidden="true" className={`h-[5px] w-[5px] ${!d || today ? 'bg-transparent' : under ? 'rounded-full bg-ok' : 'rotate-45 bg-[#8A8A8A]'}`} />

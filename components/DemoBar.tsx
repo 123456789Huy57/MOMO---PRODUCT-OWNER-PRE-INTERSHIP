@@ -28,8 +28,10 @@ export default function DemoBar() {
   return (
     <>
       <button type="button" onClick={load} aria-label="Mở công cụ demo"
-        className="fixed right-0 top-[58%] z-30 flex h-10 w-9 items-center justify-center rounded-l-m bg-ink/85 text-desc font-semibold text-white shadow-light md:right-[calc(50%-215px)]">
-        <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeWidth="2" /><path d="M12 7v5l3 2" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
+        className="fixed right-0 top-[58%] z-30 flex h-11 w-6 items-center justify-end md:right-[calc(50%-215px)]">
+        <span className="flex h-11 w-4 items-center justify-center rounded-l-s bg-ink/85 text-white">
+        <svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeWidth="2" /><path d="M12 7v5l3 2" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
+        </span>
       </button>
       {open && (
         <div className="fixed inset-0 z-50 mx-auto flex max-w-[430px] flex-col justify-end">
