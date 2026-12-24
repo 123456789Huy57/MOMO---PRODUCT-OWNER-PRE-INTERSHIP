@@ -1,5 +1,6 @@
 import { categorize, parseByRules } from './rules';
 import { GeminiError, parseWithGemini } from './gemini';
+import type { LimitReason } from './limit';
 import { CATEGORIES, MAX_AMOUNT, MAX_ITEMS, REVIEW_AMOUNT, type ParsedItem, type ParseResult } from './types';
 import { vnd } from '../engine';
 
@@ -20,11 +21,15 @@ export function validateItems(raw: unknown[], warnings: string[]): ParsedItem[] 
   return items;
 }
 
-export async function parseSpending(text: string, mode: 'auto' | 'rules' = 'auto'): Promise<ParseResult> {
+/** `mayCallGemini` is asked right before a call to Gemini; a reason means "read with rules this time". */
+export async function parseSpending(text: string, mode: 'auto' | 'rules' = 'auto', mayCallGemini?: () => Promise<LimitReason | null>): Promise<ParseResult> {
   const t0 = performance.now();
   const input = text.trim().slice(0, 500);
   let fallbackReason: string | undefined;
-  if (mode === 'auto') {
+  if (mode === 'rules') fallbackReason = 'rules_requested';
+  else if (!process.env.GEMINI_API_KEY) fallbackReason = 'no_key';
+  else fallbackReason = (await mayCallGemini?.()) ?? undefined;
+  if (!fallbackReason) {
     try {
       const g = await parseWithGemini(input);
       const warnings = [...g.warnings];
@@ -32,7 +37,7 @@ export async function parseSpending(text: string, mode: 'auto' | 'rules' = 'auto
     } catch (e) {
       fallbackReason = e instanceof GeminiError ? e.message.split(':')[0] : 'error'; // code only; the provider's message stays on the server
     }
-  } else fallbackReason = 'rules_requested';
+  }
   const r = parseByRules(input);
   const warnings = [...r.warnings];
   return { items: validateItems(r.items, warnings), warnings, source: 'rules', fallbackReason, latencyMs: Math.round(performance.now() - t0) };

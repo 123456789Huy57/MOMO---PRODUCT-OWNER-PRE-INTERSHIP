@@ -11,6 +11,6 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run sim
-      - run: npm run eval:ai -- --rules-only
+      - run: npm run eval:check # ngưỡng trong data/ai-eval/thresholds.json, không gọi Gemini
       - run: npm run build
       - run: npm run e2e # dùng Chrome có sẵn trên máy của GitHub

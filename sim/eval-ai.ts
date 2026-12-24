@@ -3,12 +3,14 @@ import { parseByRules } from '../lib/ai/rules';
 import { currentModel, parseWithGemini } from '../lib/ai/gemini';
 import { validateItems } from '../lib/ai/parse';
 import type { ParsedItem } from '../lib/ai/types';
+import { checkGate, type Thresholds } from './eval-gate';
 
 /**
  * Scores the parsers against sentences with known answers.
  *   npm run eval:ai                 rules + Gemini (needs GEMINI_API_KEY in .env.local)
  *   npm run eval:ai -- --rules-only
  *   npm run eval:ai -- --set real   only data/ai-eval/real.json
+ *   npm run eval:check              rules only, writes nothing, fails below data/ai-eval/thresholds.json (CI)
  * Requests are spaced (EVAL_DELAY_MS, default 4500) to stay inside the free-tier rate limit.
  */
 if (existsSync('.env.local')) for (const line of readFileSync('.env.local', 'utf8').split('\n')) {
@@ -17,7 +19,8 @@ if (existsSync('.env.local')) for (const line of readFileSync('.env.local', 'utf
 }
 const args = process.argv.slice(2);
 const set = args.includes('--set') ? args[args.indexOf('--set') + 1] : 'all';
-const rulesOnly = args.includes('--rules-only') || !process.env.GEMINI_API_KEY;
+const check = args.includes('--check');
+const rulesOnly = check || args.includes('--rules-only') || !process.env.GEMINI_API_KEY;
 const delay = Number(process.env.EVAL_DELAY_MS ?? 4500);
 
 interface Case { id: string; text: string; expected: { amount: number; category: string }[]; tags: string[] }
@@ -81,6 +84,20 @@ function summarize(rows: Row[]) {
 }
 
 (async () => {
+  if (check) {
+    const gate: Thresholds = JSON.parse(readFileSync('data/ai-eval/thresholds.json', 'utf8'));
+    const rows = await run('rules');
+    const saved = JSON.parse(readFileSync('sim/out/ai-eval.json', 'utf8')).product_as_users_see_it;
+    const lines = [...checkGate('rules', summarize(rows), gate.rules), ...checkGate('rules + Gemini, last saved run', saved, gate.product)];
+    for (const l of lines) console.log(`${l.ok ? 'ok  ' : 'FAIL'} ${l.text}`);
+    const failed = lines.filter((l) => !l.ok).length;
+    if (failed) {
+      for (const r of rows.filter((x) => !x.exact)) console.log(`  ${r.id} "${r.text}" expected ${r.expected || 'nothing'}, got ${r.got || 'nothing'}`);
+      console.error(`\n${failed} threshold(s) not met. See docs/ai-quality.md.`);
+      process.exit(1);
+    }
+    return;
+  }
   mkdirSync('sim/out', { recursive: true });
   const report: Record<string, unknown> = { run_at: new Date().toISOString(), set, cases: cases.length, note: 'Synthetic sentences unless set=real' };
   const all: Record<string, Row[]> = { rules: await run('rules') };

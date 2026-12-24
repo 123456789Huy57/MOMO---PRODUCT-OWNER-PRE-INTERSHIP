@@ -105,6 +105,7 @@ export default function QuickAdd() {
                   {result.source === 'gemini' ? 'AI đề xuất' : 'Đọc nhanh, hãy kiểm tra kỹ'}
                 </span>
               </div>
+              {result.fallbackReason?.startsWith('limit_') && <p className="text-body text-ink2">Lượt đọc bằng AI tạm hết nên câu này được đọc nhanh theo từ khóa. Số tiền viết bằng chữ có thể bị bỏ sót.</p>}
               {rows.length === 0 && <p className="text-body text-hint">Không tìm thấy khoản chi nào. Hãy ghi kèm số tiền, ví dụ "phở 50".</p>}
               {rows.map((r) => (
                 <div key={r.key} className="flex flex-col gap-1 rounded-m border border-line p-3">

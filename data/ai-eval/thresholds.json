@@ -1,0 +1,12 @@
+{
+  "note": "Set on 25 December 2026, after the measurements of 18 November 2026. The reasons are in docs/ai-quality.md.",
+  "rules": {
+    "min": { "cases": 100, "exact_sentence_pct": 84, "item_recall_pct": 89, "item_precision_pct": 92.5, "category_pct_of_matched": 93 },
+    "max": { "extra_items": 8, "errors": 0 },
+    "all_exact_tags": ["basic", "bare", "amount-first", "multi", "no-sep", "quantity", "bank", "brand", "no-diacritics", "tricky"]
+  },
+  "product": {
+    "min": { "cases": 100, "exact_sentence_pct": 95, "item_recall_pct": 95, "item_precision_pct": 97 },
+    "max": { "extra_items": 3 }
+  }
+}

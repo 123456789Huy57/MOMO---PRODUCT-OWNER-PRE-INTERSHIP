@@ -10,6 +10,7 @@
     "bench": "tsx sim/bench.ts",
     "typecheck": "tsc --noEmit",
     "eval:ai": "tsx sim/eval-ai.ts",
+    "eval:check": "tsx sim/eval-ai.ts --set synthetic --check",
     "latency": "tsx sim/latency.ts",
     "e2e": "playwright test"
   },

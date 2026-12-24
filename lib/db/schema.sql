@@ -79,6 +79,12 @@ CREATE TABLE IF NOT EXISTS weekly_estimates (
   UNIQUE (user_id, answered_on)
 );
 
+-- Added 25/12/2026: Gemini calls per minute and per day, for one caller (daily hash) and for the whole app
+CREATE TABLE IF NOT EXISTS ai_usage (
+  slot  TEXT PRIMARY KEY,                       -- 2026-12-25T09:30|<caller or app>, or 2026-12-25|<caller or app>
+  used  INT NOT NULL DEFAULT 1
+);
+
 CREATE TABLE IF NOT EXISTS events (
   id       BIGSERIAL PRIMARY KEY,
   user_id  TEXT NOT NULL,
