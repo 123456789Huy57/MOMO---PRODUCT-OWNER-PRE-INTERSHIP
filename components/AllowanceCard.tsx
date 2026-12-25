@@ -29,6 +29,8 @@ const THEME: Record<CardState, { box: string; line: string; chip: string; track:
   notsetup: { box: 'bg-white text-ink border border-pinkline', line: 'rgba(235,47,150,0.08)', chip: 'bg-tonal', track: 'bg-ink/10', bar: 'bg-primary', btn: 'bg-primary text-white' },
 };
 
+export interface Carry { from: string; budget: number; goal: number; left: number }
+
 export interface CardData {
   state: CardState; allowance: number; remaining: number; spentToday: number; D: number; date: string; tomorrow?: number | null; reviewOffer?: boolean;
 }
@@ -36,7 +38,9 @@ export interface CardData {
 // What this person last saw today. After a payment the card starts from that amount, so the change is visible.
 let seen: { who: string; date: string; remaining: number; usedPct: number } | null = null;
 
-export default function AllowanceCard({ data, who = '', trackView = true }: { data: CardData; who?: string; trackView?: boolean }) {
+export default function AllowanceCard({ data, who = '', trackView = true, carry = null, onCarry, carrying = false }: {
+  data: CardData; who?: string; trackView?: boolean; carry?: Carry | null; onCarry?: () => void; carrying?: boolean;
+}) {
   const t = THEME[data.state];
   const day = Number(data.date.slice(8, 10));
   const usedPct = data.allowance > 0 ? Math.min(100, Math.max(0, Math.round(((data.allowance - data.remaining) / data.allowance) * 100))) : 0;
@@ -110,7 +114,21 @@ export default function AllowanceCard({ data, who = '', trackView = true }: { da
           </div>
         )}
 
-        {data.state === 'notsetup' && (
+        {data.state === 'notsetup' && carry && (
+          <div className="flex flex-col gap-2.5">
+            <span className="font-display text-[20px] leading-7">Dùng lại mức của tháng {Number(carry.from.slice(5))}?</span>
+            <span className="num text-body">Ngân sách {vnd(carry.budget)}, để dành {vnd(carry.goal)}.</span>
+            <span className="num text-body text-ink2">
+              {carry.left >= 0 ? `Tháng ${Number(carry.from.slice(5))} bạn còn dư ${vnd(carry.left)} sau khi trừ để dành và hóa đơn.` : `Tháng ${Number(carry.from.slice(5))} bạn tiêu quá ${vnd(-carry.left)}. Bạn có thể chỉnh lại mức cho sát hơn.`}
+            </span>
+            <div className="flex flex-wrap gap-2">
+              <button type="button" onClick={onCarry} disabled={carrying} className="press h-12 rounded-s bg-primary px-5 text-header font-bold text-white disabled:opacity-60">{carrying ? 'Đang lưu...' : 'Dùng lại'}</button>
+              <Link href="/setup" className="press flex h-12 items-center rounded-s border border-primary px-5 text-header font-bold text-pinkdeep">Chỉnh lại</Link>
+            </div>
+          </div>
+        )}
+
+        {data.state === 'notsetup' && !carry && (
           <div className="flex flex-col gap-2.5">
             <span className="font-display text-[20px] leading-7">Xem mỗi ngày bạn còn tiêu được bao nhiêu</span>
             <span className="text-body">Đặt ngân sách và mục tiêu để dành một lần, MoMo tính phần còn lại mỗi sáng.</span>

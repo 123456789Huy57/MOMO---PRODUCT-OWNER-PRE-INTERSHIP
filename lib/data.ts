@@ -1,7 +1,7 @@
 import { callerIp, takeSet } from './ai/limit';
 import { fail } from './api/errors';
 import { getDb, type Row, type Stmt } from './db/client';
-import { computeDay, monthOf, RANGE_MIDPOINT, vnDate, type DayResult, type Plan, type WeeklyEstimate, type EstimateRange } from './engine';
+import { addMonths, computeDay, monthOf, RANGE_MIDPOINT, vnDate, type DayResult, type Plan, type WeeklyEstimate, type EstimateRange } from './engine';
 import { persona, type Bill, type LedgerTx, type StoredPlan } from './personas';
 import { anonymous, currentVisitor, writingVisitor, type Visitor } from './visitor';
 
@@ -22,6 +22,8 @@ export interface Ctx {
   now: Date;
   today: string;
   plan: Plan | null;
+  /** Last month's plan, when this month has none yet and it was not turned off. */
+  previous: Plan | null;
   plans: StoredPlan[];
   txs: LedgerTx[];
   estimates: WeeklyEstimate[];
@@ -64,6 +66,8 @@ function assemble(visitor: Visitor, rows: Row[][] | null): Ctx {
   const all = [...base.plans.filter((p) => !mine.some((m) => m.month === p.month)), ...mine];
   const current = all.find((p) => p.month === monthOf(today) && p.status === 'active');
 
+  const before = all.some((p) => p.month === monthOf(today)) ? undefined : all.find((p) => p.month === addMonths(monthOf(today), -1) && p.status === 'active');
+
   const added = own.map((r): LedgerTx => ({
     id: String(r.id), amount: num(r.amount), type: r.type as LedgerTx['type'], source: r.source as LedgerTx['source'],
     merchant: String(r.merchant), category: String(r.category), notSpending: r.not_spending === true, billId: null, occurredAt: new Date(r.occurred_at as string).toISOString(),
@@ -79,6 +83,7 @@ function assemble(visitor: Visitor, rows: Row[][] | null): Ctx {
     goodnewsOptOut: user?.goodnews_opt_out === true, sundayOptOut: user?.sunday_opt_out === true,
     now, today, plans: all, bills: base.bills,
     plan: current ? planOf(current, base.bills) : null,
+    previous: before ? planOf(before, base.bills) : null,
     // Only transactions up to "now" exist from the user's point of view (demo clock).
     txs: txs.filter((t) => t.occurredAt <= now.toISOString()).sort(byTime),
     estimates: [...base.estimates.filter((e) => !answered.some((a) => a.answeredOn === e.answeredOn)), ...answered],

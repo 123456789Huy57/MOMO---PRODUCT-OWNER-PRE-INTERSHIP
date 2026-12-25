@@ -22,6 +22,12 @@ export function monthOf(date: string): string {
   return date.slice(0, 7);
 }
 
+/** The month `n` months away, as YYYY-MM. */
+export function addMonths(month: string, n: number): string {
+  const [y, m] = month.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1 + n, 1)).toISOString().slice(0, 7);
+}
+
 export function dayOfMonth(date: string): number {
   return Number(date.slice(8, 10));
 }

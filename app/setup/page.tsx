@@ -9,6 +9,7 @@ interface Suggestion {
   month: string; suggested: number | null; presets: number[]; spentBefore: number; daysLeft: number; eligible: boolean;
   bills: { id: string; payee: string; dueDay: number; amount: number; paid: boolean; kept: boolean }[];
   billsLocked: boolean;
+  previous: { month: string; budget: number; goal: number } | null;
 }
 
 const parseVnd = (s: string) => Number(s.replace(/\D/g, '')) || 0;
@@ -27,7 +28,8 @@ export default function Setup() {
   useEffect(() => {
     api<Suggestion>('/api/setup/suggestion').then((r) => {
       setS(r);
-      setBudget(r.suggested ?? r.presets[1]);
+      setBudget(r.previous?.budget ?? r.suggested ?? r.presets[1]);
+      if (r.previous) setGoal(r.previous.goal);
       setKept(Object.fromEntries(r.bills.map((b) => [b.id, b.kept])));
     }).catch((e) => setErr(e.message));
   }, []);
@@ -55,7 +57,9 @@ export default function Setup() {
             <input id="budget" inputMode="numeric" value={vnd(budget)}
               onChange={(e) => { setBudget(parseVnd(e.target.value)); setEdited(true); }}
               className="num w-full border-b border-line2 bg-transparent py-1 font-display text-headline text-ink focus:border-primary focus:outline-none" />
-            {s.suggested ? (
+            {s.previous ? (
+              <span className="text-desc text-hint">Lấy từ mức của tháng {Number(s.previous.month.slice(5))}. Bạn sửa được.</span>
+            ) : s.suggested ? (
               <span className="text-desc text-hint">Gợi ý từ mức chi giữa của 3 tháng gần nhất. Bạn sửa được.</span>
             ) : (
               <div className="flex flex-wrap gap-2 pt-1">

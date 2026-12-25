@@ -10,6 +10,7 @@ export const ERRORS = {
   bad_text: [400, 'Hãy gõ ít nhất một khoản chi'],
   bad_event: [400, 'Event không có trong danh sách'],
   bad_action: [400, 'Hành động không hợp lệ'],
+  no_previous: [409, 'Không có mức của tháng trước để dùng lại'],
   no_consent: [400, 'Cần đồng ý xử lý dữ liệu trước khi bắt đầu'],
   not_set_up: [409, 'Bạn chưa thiết lập tiền tiêu hôm nay cho tháng này'],
   not_eligible: [403, 'Tính năng đang mở cho người dùng có từ 15 giao dịch MoMo trong 30 ngày'],

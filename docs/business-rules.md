@@ -19,3 +19,10 @@ Bảng tra cứu, lập ngày 24/12/2026 từ code và test đang có trong repo
 | BR12 | Chỉ mở cho người có từ 15 lần thanh toán qua MoMo trong 30 ngày gần nhất | `lib/engine/rules.ts` |
 | BR13 | Mục tiêu để dành tối đa bằng một nửa ngân sách | `lib/engine/rules.ts` |
 | BR14 | Dùng hết phần hôm nay từ 4 trong 7 ngày gần nhất thì gợi ý xem lại ngân sách | `lib/engine/allowance.ts` |
+
+## Ghi chú thêm sau khi nộp case (25/12/2026)
+
+- **BR12 khi sang tháng mới.** Người đã có kế hoạch ở tháng liền trước không phải qua điều kiện 15 lần thanh toán lần nữa. Đây là quyết định sản phẩm: một tháng ít trả qua MoMo không nên làm mất tính năng đang dùng. Đổi lại, con số của người đó có thể kém sát hơn vì MoMo thấy ít khoản chi hơn. Người mới vẫn theo đúng BR12.
+- **BR10 khi tắt rồi thiết lập lại trong cùng tháng.** Các ngày đã qua giữ nguyên số. Hóa đơn giữ lựa chọn của lần đầu và không sửa được trong tháng đó.
+
+Kiểm chứng: `tests/api/months.test.ts`.

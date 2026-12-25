@@ -255,3 +255,13 @@ test('Two visitors do not see each other; starting over gives the first state ag
   await a.getByRole('button', { name: 'Đặt lại dữ liệu của tôi' }).click();
   await expect(a.getByText(money(90_000)).first()).toBeVisible();
 });
+
+test('A new month: last month’s amounts are used again with one press', async ({ page }) => {
+  await as(page, 'trang');
+  await page.request.post('/api/demo/clock', { data: { action: 'next-month' } });
+  await page.goto('/');
+  await expect(page.getByText('Dùng lại mức của tháng 11?')).toBeVisible();
+  await page.getByRole('button', { name: 'Dùng lại', exact: true }).click();
+  await expect(page.getByText('Hôm nay bạn còn tiêu được')).toBeVisible();
+  await expect(page.getByText(money(109_000)).first()).toBeVisible();
+});

@@ -7,14 +7,20 @@ import { isEligible, validateGoal } from '@/lib/engine';
 
 export const POST = route('setup', async (req: Request) => {
   const body = await readBody(req);
+  const ctx = await openForWrite(req), { uid, previous } = ctx, month = ctx.today.slice(0, 7);
+  // "Use last month again" sends no amounts: the server takes them from last month's plan.
+  if (body.from === 'previous') {
+    if (!previous) fail('no_previous');
+    Object.assign(body, { budget: previous.budget, goal: previous.goal, bills: previous.bills.map((b) => ({ id: b.billId, kept: b.kept })) });
+  }
   const { budget, goal } = body;
   if (!isInt(budget) || !isInt(goal) || !Array.isArray(body.bills) || body.bills.length > 50) fail('bad_setup');
   const bills = (body.bills as unknown[]).map((b) => (isObject(b) && typeof b.id === 'string' && typeof b.kept === 'boolean' ? { id: b.id, kept: b.kept } : fail('bad_setup')));
   if (body.consent !== true) fail('no_consent'); // NFR06
   const err = validateGoal(budget, goal); // BR13
   if (err) fail('bad_plan', err);
-  const ctx = await openForWrite(req), { uid } = ctx, month = ctx.today.slice(0, 7);
-  if (!isEligible(ctx.txs, ctx.today)) fail('not_eligible'); // BR12
+  // BR12 opens the feature. Someone who had a plan last month keeps it: a quiet month must not lock them out.
+  if (!previous && !isEligible(ctx.txs, ctx.today)) fail('not_eligible');
   // Set up before in this month, then turned off: the days already gone keep their budget and goal (BR10), and
   // the bills keep the first choice, because plan_versions has no room for bills and changing them would move those days.
   const old = ctx.plans.find((p) => p.month === month);
@@ -30,6 +36,6 @@ export const POST = route('setup', async (req: Request) => {
     { sql: 'UPDATE users SET consent_at = $2 WHERE id = $1', params: [uid, ctx.now.toISOString()] },
   ]);
   storeDay(after);
-  background('setup_event', () => logEvent(ctx, 'allowance_setup_completed', { budget, goal, bills_kept: kept.filter((x) => x.kept).length, edited: body.edited === true }));
+  background('setup_event', () => logEvent(ctx, 'allowance_setup_completed', { budget, goal, bills_kept: kept.filter((x) => x.kept).length, edited: body.edited === true, from: body.from === 'previous' ? 'previous' : 'form' }));
   return { ok: true };
 });

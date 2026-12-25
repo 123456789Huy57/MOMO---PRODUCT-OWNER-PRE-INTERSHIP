@@ -1,7 +1,7 @@
 import type { Ctx } from './data';
 import { db, today } from './data';
 import {
-  addDays, computeDay, dayOfMonth, isEligible, lastPlanChange, monthHistory, offerBudgetReview, reserveFor, spendingEffect,
+  addDays, computeDay, dayOfMonth, daysInMonth, isEligible, lastPlanChange, monthHistory, offerBudgetReview, reserveFor, spendingEffect,
   tomorrowEstimate, unpaidBills, vnDate, weekday, RANGE_MIDPOINT,
 } from './engine';
 import { reversedBy } from './ledger';
@@ -41,6 +41,7 @@ export function overview(ctx: Ctx) {
       reviewOffer: !!ctx.plan && t.state !== 'exhausted' && offerBudgetReview(monthHistory(ctx.plan, ctx.txs, ctx.estimates, ctx.today), ctx.today, lastPlanChange(ctx.plan)),
     },
     notify: { goodNews: !ctx.goodnewsOptOut, sunday: !ctx.sundayOptOut },
+    carry: carryOver(ctx),
     eligible: isEligible(ctx.txs, ctx.today),
     month: ctx.plan ? { budget: ctx.plan.budget, goal: ctx.plan.goal, spent: spentMonth } : null,
     upcoming: upcoming.map((b) => ({ name: b.name, dueDay: b.dueDay, amount: b.amount })),
@@ -49,6 +50,14 @@ export function overview(ctx: Ctx) {
     sundayPrompt: !!ctx.plan && isSunday && hour >= 19 && !answeredToday && !ctx.sundayOptOut,
     goodNews: ctx.goodNews.find((n) => n.date === ctx.today)?.saved ?? null,
   };
+}
+
+/** The first days of a month without a plan: what last month was set to, and how it ended. */
+function carryOver(ctx: Ctx) {
+  const p = ctx.previous;
+  if (!p) return null;
+  const end = computeDay(p, ctx.txs, ctx.estimates, `${p.month}-${daysInMonth(p.month)}`);
+  return { from: p.month, budget: p.budget, goal: p.goal, left: end.left - end.spentToday };
 }
 
 export function monthView(ctx: Ctx) {

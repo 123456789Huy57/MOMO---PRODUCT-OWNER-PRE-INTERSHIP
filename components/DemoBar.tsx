@@ -55,8 +55,9 @@ export default function DemoBar() {
             <div className="grid grid-cols-2 gap-2">
               <button type="button" disabled={busy} onClick={() => act({ action: 'next-day' })} className="h-12 rounded-s border border-line text-header-s font-semibold">Sang ngày mai</button>
               <button type="button" disabled={busy} onClick={() => act({ action: 'sunday-evening' })} className="h-12 rounded-s border border-line text-header-s font-semibold">Tới 19:00 Chủ nhật</button>
+              <button type="button" disabled={busy} onClick={() => act({ action: 'next-month' })} className="h-12 rounded-s border border-line text-header-s font-semibold">Tới đầu tháng sau</button>
               <Link href="/pay" onClick={() => setOpen(false)} className="flex h-12 items-center justify-center rounded-s border border-line text-header-s font-semibold">Thanh toán thử</Link>
-              <Link href="/admin/funnel" onClick={() => setOpen(false)} className="flex h-12 items-center justify-center rounded-s border border-line text-header-s font-semibold">Xem event</Link>
+              <Link href="/admin/funnel" onClick={() => setOpen(false)} className="col-span-2 flex h-12 items-center justify-center rounded-s border border-line text-header-s font-semibold">Xem event</Link>
             </div>
             <button type="button" disabled={busy} onClick={() => act({ action: 'reset' })} className="h-12 rounded-s text-header-s font-semibold text-hint underline underline-offset-4">Đặt lại dữ liệu của tôi</button>
           </section>

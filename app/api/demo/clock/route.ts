@@ -3,7 +3,7 @@ import { readBody } from '@/lib/api/input';
 import { route } from '@/lib/api/route';
 import { setClock } from '@/lib/clock';
 import { openForWrite, save } from '@/lib/data';
-import { addDays, weekday } from '@/lib/engine';
+import { addDays, addMonths, weekday } from '@/lib/engine';
 import { nights } from '@/lib/jobs';
 import { isPersona } from '@/lib/personas';
 import { choosePersona, startOver } from '@/lib/visitor';
@@ -23,10 +23,13 @@ export const POST = route('demo/clock', async (req: Request) => {
     await startOver();
     return { ok: true };
   }
-  if (body.action !== 'next-day' && body.action !== 'sunday-evening') fail('bad_action');
+  const { action } = body;
+  if (action !== 'next-day' && action !== 'sunday-evening' && action !== 'next-month') fail('bad_action');
   const ctx = await openForWrite(req);
   const wd = weekday(ctx.today);
-  const [date, time] = body.action === 'next-day' ? [addDays(ctx.today, 1), '08:00'] : [addDays(ctx.today, wd === 0 ? 0 : 7 - wd), '19:00'];
+  const [date, time] = action === 'next-day' ? [addDays(ctx.today, 1), '08:00']
+    : action === 'next-month' ? [`${addMonths(ctx.today.slice(0, 7), 1)}-01`, '08:00']
+    : [addDays(ctx.today, wd === 0 ? 0 : 7 - wd), '19:00'];
   // Every midnight on the way runs its job, as it would in production.
   const { stmts, results } = nights(ctx, date);
   await save(ctx, [...stmts, setClock(ctx.uid, vnInstant(date, time))]);

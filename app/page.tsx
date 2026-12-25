@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
-import AllowanceCard, { type CardData } from '@/components/AllowanceCard';
+import AllowanceCard, { type CardData, type Carry } from '@/components/AllowanceCard';
 import { CloseIcon, ErrorNote, Header, PrototypeTag, Section, Spinner } from '@/components/ui';
 import { api, track } from '@/lib/client';
 import Tabs from '@/components/Tabs';
@@ -14,6 +14,7 @@ interface State {
   todayDate: string;
   card: CardData;
   eligible: boolean;
+  carry: Carry | null;
   month: { budget: number; goal: number; spent: number } | null;
   upcoming: { name: string; dueDay: number; amount: number }[];
   week: { date: string; day: number; label: string; allowance: number | null; today: boolean }[];
@@ -43,6 +44,14 @@ export default function Overview() {
     try { await api('/api/transactions/reverse', { method: 'POST', json: { ids } }); await load(); setFlash({ text: ids.length > 1 ? `Đã hoàn tác ${ids.length} khoản` : 'Đã hoàn tác', undo: [] }); }
     catch (e) { setFlash({ text: (e as Error).message, undo: ids }); }
     setUndoing(false);
+  }
+
+  const [carrying, setCarrying] = useState(false);
+  async function useAgain() {
+    setCarrying(true);
+    try { await api('/api/setup', { method: 'POST', json: { from: 'previous', consent: true } }); await load(); }
+    catch (e) { setFlash({ text: (e as Error).message, undo: [] }); }
+    setCarrying(false);
   }
 
   return (
@@ -81,12 +90,12 @@ export default function Overview() {
               </Link>
             )}
 
-            {!s.eligible && s.card.state === 'notsetup' ? (
+            {!s.eligible && !s.carry && s.card.state === 'notsetup' ? (
               <Section label="Chưa đủ điều kiện">
                 <p className="text-body">Tính năng đang mở cho người dùng có từ 15 giao dịch MoMo trong 30 ngày gần nhất.</p>
               </Section>
             ) : (
-              <AllowanceCard data={s.card} who={s.user.id} />
+              <AllowanceCard data={s.card} who={s.user.id} carry={s.carry} onCarry={useAgain} carrying={carrying} />
             )}
 
             {['normal', 'low', 'usedup'].includes(s.card.state) && (
