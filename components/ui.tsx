@@ -30,12 +30,12 @@ export function PlusIcon() {
 
 /** Top navigation: 56px bar, round back button, MoMo Trust Display title (momo-kits header spec). */
 export function Header({ title, back = '/', right }: { title: string; back?: string | null; right?: React.ReactNode }) {
-  const router = useRouter();
+  const router = useRouter(), online = useOnline();
   return (
     <header className="flex h-14 items-center gap-2 px-3">
       {back !== null && (
-        <button type="button" aria-label="Quay lại" onClick={() => (back ? router.push(back) : router.back())}
-          className="flex h-10 w-10 items-center justify-center rounded-full bg-white/90 text-ink">
+        <button type="button" aria-label="Quay lại" disabled={!online} onClick={() => (back ? router.push(back) : router.back())}
+          className="flex h-10 w-10 items-center justify-center rounded-full bg-white/90 text-ink disabled:opacity-40">
           <BackIcon />
         </button>
       )}
@@ -88,6 +88,7 @@ export function useClosing(done: () => void) {
   const last = useRef(done);
   last.current = done;
   const close = useCallback(() => {
+    if (!navigator.onLine) return; // the screen underneath could not load; the bar at the top says why
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { last.current(); return; }
     setClosing(true);
     setTimeout(() => { last.current(); }, 180);

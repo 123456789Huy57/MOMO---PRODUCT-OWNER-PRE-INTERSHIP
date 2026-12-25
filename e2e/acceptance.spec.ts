@@ -265,3 +265,36 @@ test('A new month: last month’s amounts are used again with one press', async 
   await expect(page.getByText('Hôm nay bạn còn tiêu được')).toBeVisible();
   await expect(page.getByText(money(109_000)).first()).toBeVisible();
 });
+
+test('The amount is in the first HTML, before any script runs', async ({ browser }) => {
+  const c = await browser.newContext({ baseURL: test.info().project.use.baseURL, javaScriptEnabled: false });
+  const page = await c.newPage();
+  await page.goto('/');
+  await expect(page.getByText(money(90_000)).first()).toBeVisible();
+});
+
+test('The Back button after a payment shows the new amount', async ({ page }) => {
+  await as(page, 'trang');
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Mở công cụ demo' }).click();
+  await page.getByRole('link', { name: 'Thanh toán thử' }).click();
+  await page.getByRole('button', { name: 'Xác nhận thanh toán' }).click();
+  await expect(page.getByText('Thanh toán thành công')).toBeVisible();
+  await page.goBack();
+  await expect(page.getByText(`Đã tiêu ${money(45_000)} trên ${money(90_000)} của hôm nay`)).toBeVisible();
+  await page.goForward(); await page.goBack();
+  await expect(page.getByText(`Đã tiêu ${money(45_000)} trên ${money(90_000)} của hôm nay`)).toBeVisible();
+});
+
+test('Offline, a link keeps the person on the screen they are on', async ({ page, context }) => {
+  await as(page, 'trang');
+  await page.goto('/calendar');
+  await expect(page.getByText('Tháng 11, 2026')).toBeVisible();
+  await context.setOffline(true);
+  await page.getByRole('link', { name: 'Tổng quan' }).click();
+  await expect(page.getByText('Mất mạng.')).toBeVisible();
+  await expect(page.getByText('Tháng 11, 2026')).toBeVisible();
+  await context.setOffline(false);
+  await page.getByRole('link', { name: 'Tổng quan' }).click();
+  await expect(page.getByText('Hôm nay bạn còn tiêu được')).toBeVisible();
+});
