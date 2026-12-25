@@ -5,7 +5,7 @@ async function reset(request: APIRequestContext) {
   expect((await request.post('/api/demo/clock', { data: { action: 'reset' } })).ok()).toBeTruthy();
 }
 async function as(page: Page, persona: 'trang' | 'khoa' | 'hanh') {
-  await page.context().addCookies([{ name: 'uid', value: persona, url: 'http://localhost:3100' }]);
+  await page.context().addCookies([{ name: 'uid', value: persona, url: test.info().project.use.baseURL! }]);
 }
 const money = (n: number) => n.toLocaleString('vi-VN') + 'đ';
 async function state(page: Page) { return (await page.request.get('/api/state')).json(); }

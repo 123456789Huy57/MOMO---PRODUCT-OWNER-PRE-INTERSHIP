@@ -1,24 +1,17 @@
 import { cookies } from 'next/headers';
-import { getDb, type Db } from './db/client';
+import { getDb, once, type Db } from './db/client';
 import { seed } from './seed';
 import { computeDay, monthOf, vnDate, type Plan, type Transaction, type WeeklyEstimate, type EstimateRange } from './engine';
 
 export const PERSONAS = ['trang', 'khoa', 'hanh'] as const;
 export type PersonaId = (typeof PERSONAS)[number];
 
-let seeded: Promise<void> | null = null;
-
-export async function db(): Promise<Db> {
+export const db = once(async (): Promise<Db> => {
   const d = await getDb();
-  if (!seeded) {
-    seeded = (async () => {
-      const [{ n }] = await d.query<{ n: number }>('SELECT count(*)::int AS n FROM users');
-      if (n === 0) await seed(d);
-    })();
-  }
-  await seeded;
+  const [{ n }] = await d.query<{ n: number }>('SELECT count(*)::int AS n FROM users');
+  if (n === 0) await seed(d);
   return d;
-}
+});
 
 export async function currentUserId(): Promise<PersonaId> {
   const c = (await cookies()).get('uid')?.value;
@@ -58,7 +51,7 @@ export async function loadCtx(uid?: string): Promise<Ctx> {
     // Only transactions up to "now" exist from the user's point of view (demo clock).
     d.query<{ id: string; amount: string; type: Transaction['type']; source: Transaction['source']; merchant: string; category: string; not_spending: boolean; bill_id: string | null; occurred_at: string }>(
       'SELECT * FROM transactions WHERE user_id = $1 AND occurred_at <= $2 ORDER BY occurred_at', [id, now.toISOString()]),
-    d.query<{ answered_on: string | Date; range: EstimateRange }>(
+    d.query<{ answered_on: string; range: EstimateRange }>(
       'SELECT answered_on, range FROM weekly_estimates WHERE user_id = $1', [id]),
   ]);
   const bills = billRows.map((b) => ({ ...b, amount: num(b.amount) }));
@@ -66,11 +59,11 @@ export async function loadCtx(uid?: string): Promise<Ctx> {
   if (p) {
     const [pb, past] = await Promise.all([
       d.query<{ bill_id: string; amount: string; kept: boolean }>('SELECT * FROM planned_bills WHERE plan_id = $1', [p.id]),
-      d.query<{ changed_on: string | Date; budget_b: string; goal_g: string }>(
+      d.query<{ changed_on: string; budget_b: string; goal_g: string }>(
         'SELECT changed_on, budget_b, goal_g FROM plan_versions WHERE plan_id = $1', [p.id]),
     ]);
     plan = {
-      past: past.map((v) => ({ changedOn: dateCol(v.changed_on), budget: num(v.budget_b), goal: num(v.goal_g) })),
+      past: past.map((v) => ({ changedOn: v.changed_on, budget: num(v.budget_b), goal: num(v.goal_g) })),
       id: p.id, month: p.month, budget: num(p.budget_b), goal: num(p.goal_g),
       bills: pb.map((b) => {
         const rb = bills.find((x) => x.id === b.bill_id)!;
@@ -83,14 +76,8 @@ export async function loadCtx(uid?: string): Promise<Ctx> {
     notSpending: r.not_spending, billId: r.bill_id, occurredAt: new Date(r.occurred_at).toISOString(),
   }));
   const estimates = estimateRows
-    .map((e) => ({ answeredOn: dateCol(e.answered_on), range: e.range }));
+    .map((e) => ({ answeredOn: e.answered_on, range: e.range }));
   return { user, now, today, plan, txs, estimates, bills };
-}
-
-/** DATE columns come back as text or as a JS Date, depending on the driver. */
-function dateCol(d: string | Date) {
-  if (typeof d === 'string') return d.slice(0, 10);
-  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 }
 
 export function today(ctx: Ctx) {

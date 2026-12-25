@@ -1,4 +1,4 @@
-import type { Db } from './db/client';
+import type { Db, Stmt } from './db/client';
 
 // Three test personas with SYNTHETIC data (fixed seed, so every run is identical).
 // They are designed to exercise groups of business rules, not to describe real users.
@@ -26,23 +26,23 @@ const MERCHANTS: [string, string][] = [
 
 export const DEMO_TODAY = '2026-11-11';
 
-export async function seed(db: Db) {
-  for (const t of ['events', 'weekly_estimates', 'daily_allowances', 'transactions', 'plan_versions', 'planned_bills', 'recurring_bills', 'allowance_plans', 'users']) {
-    await db.query(`DELETE FROM ${t}`);
-  }
+/** Rows of the three personas, as statements for one transaction. */
+export function seedStatements(): Stmt[] {
+  const out: Stmt[] = [];
+  const run = (sql: string, params: unknown[] = []) => { out.push({ sql, params }); };
   const tx: TxRow[] = [];
   let k = 0;
   const add = (user: string, date: string, time: string, amount: number, type = 'payment', merchant = '', category = '', bill: string | null = null) =>
     tx.push({ id: `${user}-${++k}`, user, amount, type, source: type === 'manual' ? 'manual' : 'momo', merchant, category, bill, at: at(date, time) });
 
   const demoNow = at(DEMO_TODAY, '08:00');
-  await db.query(`INSERT INTO users (id, display_name, persona_note, consent_at, demo_now) VALUES
+  run(`INSERT INTO users (id, display_name, persona_note, consent_at, demo_now) VALUES
     ('trang','Trang','Nhân viên văn phòng, lương cố định. Đã thiết lập; dùng ví dụ của Part 2.', $1, $2),
     ('khoa','Khoa','Sinh viên, nhiều giao dịch nhỏ. Chưa thiết lập.', NULL, $2),
     ('hanh','Hạnh','Phụ huynh, chi nhiều tiền mặt. Đã thiết lập, có ước lượng tuần.', $1, $2)`, [at('2026-11-01', '09:00'), demoNow]);
 
   // ---------- Trang ----------
-  await db.query(`INSERT INTO recurring_bills VALUES ('rent','trang','Tiền nhà',5,3000000),('power','trang','Điện',20,400000),('net','trang','Internet',20,200000)`);
+  run(`INSERT INTO recurring_bills VALUES ('rent','trang','Tiền nhà',5,3000000),('power','trang','Điện',20,400000),('net','trang','Internet',20,200000)`);
   const r1 = rng(11);
   for (const month of ['2026-08', '2026-09', '2026-10']) {
     for (let d = 1; d <= days(month); d++) {
@@ -69,11 +69,11 @@ export async function seed(db: Db) {
     items.forEach(([m, v], i) => add('trang', `2026-11-${pad(d)}`, `${pad(9 + i * 5)}:1${i}`, v, 'payment', m, MERCHANTS.find((x) => x[0] === m)?.[1] ?? ''));
   }
   add('trang', '2026-11-05', '20:00', 3_000_000, 'manual', 'Chủ nhà', 'Nhà ở', 'rent');
-  const [{ id: trangPlan }] = await db.query<{ id: number }>(`INSERT INTO allowance_plans (user_id, month, budget_b, goal_g) VALUES ('trang','2026-11',8000000,1000000) RETURNING id`);
-  await db.query(`INSERT INTO planned_bills VALUES ($1,'rent',3000000,true),($1,'power',400000,true),($1,'net',200000,true)`, [trangPlan]);
+  run(`INSERT INTO allowance_plans (user_id, month, budget_b, goal_g) VALUES ('trang','2026-11',8000000,1000000)`);
+  run(`INSERT INTO planned_bills SELECT id, b.bill, b.amount, true FROM allowance_plans, (VALUES ('rent',3000000),('power',400000),('net',200000)) AS b(bill, amount) WHERE user_id = 'trang'`);
 
   // ---------- Khoa ----------
-  await db.query(`INSERT INTO recurring_bills VALUES ('phone','khoa','Cước điện thoại',15,100000)`);
+  run(`INSERT INTO recurring_bills VALUES ('phone','khoa','Cước điện thoại',15,100000)`);
   const r2 = rng(22);
   for (const month of ['2026-08', '2026-09', '2026-10', '2026-11']) {
     const last = month === '2026-11' ? 10 : days(month);
@@ -90,7 +90,7 @@ export async function seed(db: Db) {
   }
 
   // ---------- Hạnh ----------
-  await db.query(`INSERT INTO recurring_bills VALUES ('school','hanh','Học phí',10,2500000),('power2','hanh','Điện',22,700000)`);
+  run(`INSERT INTO recurring_bills VALUES ('school','hanh','Học phí',10,2500000),('power2','hanh','Điện',22,700000)`);
   const r3 = rng(33);
   for (const month of ['2026-08', '2026-09', '2026-10', '2026-11']) {
     const last = month === '2026-11' ? 10 : days(month);
@@ -105,9 +105,9 @@ export async function seed(db: Db) {
     if (month !== '2026-11') add('hanh', `${month}-22`, '09:00', 700_000, 'payment', 'Điện lực', 'Hóa đơn', 'power2');
   }
   add('hanh', '2026-11-10', '20:30', 500_000, 'transfer_out', 'Chuyển cho chị Lan', 'Chuyển tiền');
-  const [{ id: hanhPlan }] = await db.query<{ id: number }>(`INSERT INTO allowance_plans (user_id, month, budget_b, goal_g) VALUES ('hanh','2026-11',12000000,2000000) RETURNING id`);
-  await db.query(`INSERT INTO planned_bills VALUES ($1,'school',2500000,true),($1,'power2',700000,true)`, [hanhPlan]);
-  await db.query(`INSERT INTO weekly_estimates (user_id, answered_on, range, reserve_e) VALUES ('hanh','2026-11-08','500to1000',107142)`);
+  run(`INSERT INTO allowance_plans (user_id, month, budget_b, goal_g) VALUES ('hanh','2026-11',12000000,2000000)`);
+  run(`INSERT INTO planned_bills SELECT id, b.bill, b.amount, true FROM allowance_plans, (VALUES ('school',2500000),('power2',700000)) AS b(bill, amount) WHERE user_id = 'hanh'`);
+  run(`INSERT INTO weekly_estimates (user_id, answered_on, range, reserve_e) VALUES ('hanh','2026-11-08','500to1000',107142)`);
 
   // Bulk insert in chunks.
   for (let i = 0; i < tx.length; i += 200) {
@@ -118,7 +118,13 @@ export async function seed(db: Db) {
       const b = j * 9;
       return `($${b + 1},$${b + 2},$${b + 3},$${b + 4},$${b + 5},$${b + 6},$${b + 7},$${b + 8},$${b + 9})`;
     });
-    await db.query(`INSERT INTO transactions (id,user_id,amount,type,source,merchant,category,bill_id,occurred_at) VALUES ${rows.join(',')}`, vals);
+    run(`INSERT INTO transactions (id,user_id,amount,type,source,merchant,category,bill_id,occurred_at) VALUES ${rows.join(',')}`, vals);
   }
-  return { transactions: tx.length };
+  return out;
+}
+
+/** Puts the three personas back to their first state, in one transaction, so a reader never sees half of it. */
+export async function seed(db: Db) {
+  const tables = ['events', 'weekly_estimates', 'daily_allowances', 'transactions', 'plan_versions', 'planned_bills', 'recurring_bills', 'allowance_plans', 'users'];
+  await db.batch([{ sql: 'SELECT pg_advisory_xact_lock(20261226)' }, ...tables.map((t) => ({ sql: `DELETE FROM ${t}` })), ...seedStatements()]);
 }

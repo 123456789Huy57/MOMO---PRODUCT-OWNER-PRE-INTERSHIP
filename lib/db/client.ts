@@ -1,46 +1,71 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
+import { seedStatements } from '../seed';
+import { ensureTables, statementsOf } from './setup';
 
 // One SQL interface over two PostgreSQL drivers:
 // - DATABASE_URL set  -> Neon serverless Postgres (production on Vercel)
 // - otherwise         -> PGlite, Postgres compiled to WebAssembly, stored in ./.pglite (local dev, tests)
 
-type Row = Record<string, unknown>;
+export type Row = Record<string, unknown>;
+export interface Stmt { sql: string; params?: unknown[] }
 export interface Db {
   query<T = Row>(sql: string, params?: unknown[]): Promise<T[]>;
+  /** Runs the statements in one transaction and one round trip: all of them or none. */
+  batch(list: Stmt[]): Promise<Row[][]>;
 }
 
-let dbPromise: Promise<Db> | null = null;
+const DATE_OID = 1082; // a DATE is a calendar day: keep the text, a JS Date would move with the server's time zone
 
 async function open(): Promise<Db> {
   const url = process.env.DATABASE_URL;
   if (url) {
-    const { neon } = await import('@neondatabase/serverless');
-    const sql = neon(url);
-    return { query: async <T,>(q: string, p: unknown[] = []) => (await sql.query(q, p)) as T[] };
+    const { neon, types } = await import('@neondatabase/serverless');
+    const sql = neon(url, {
+      types: { getTypeParser: ((oid: number, format?: 'text' | 'binary') => (oid === DATE_OID ? (v: string) => v : types.getTypeParser(oid, format as 'text'))) as typeof types.getTypeParser },
+    });
+    return {
+      query: async <T,>(q: string, p: unknown[] = []) => (await sql.query(q, p)) as T[],
+      batch: async (list) => (await sql.transaction(list.map((s) => sql.query(s.sql, s.params ?? [])))) as Row[][],
+    };
   }
+  return openPglite(process.env.PGLITE_DIR ?? path.join(process.cwd(), '.pglite'));
+}
+
+/** `memory` gives a database that lives only as long as the process (tests). */
+export async function openPglite(dir: string): Promise<Db> {
   const { PGlite } = await import('@electric-sql/pglite');
-  const dir = process.env.PGLITE_DIR ?? path.join(process.cwd(), '.pglite');
-  const pg = new PGlite(dir === 'memory' ? undefined : dir);
+  const pg = new PGlite({ dataDir: dir === 'memory' ? undefined : dir, parsers: { [DATE_OID]: (v: string) => v } });
   await pg.waitReady;
-  return { query: async <T,>(q: string, p: unknown[] = []) => (await pg.query(q, p)).rows as T[] };
+  return {
+    query: async <T,>(q: string, p: unknown[] = []) => (await pg.query(q, p)).rows as T[],
+    batch: (list) => pg.transaction(async (tx) => {
+      const out: Row[][] = [];
+      for (const s of list) out.push((await tx.query(s.sql, s.params ?? [])).rows as Row[]);
+      return out;
+    }) as Promise<Row[][]>,
+  };
 }
 
-async function migrate(db: Db) {
-  const file = path.join(process.cwd(), 'lib', 'db', 'schema.sql');
-  const ddl = readFileSync(file, 'utf8')
-    .split('\n').map((l) => l.replace(/--.*$/, '')).join('\n')
-    .split(';').map((s) => s.trim()).filter(Boolean);
-  for (const stmt of ddl) await db.query(stmt);
+export const schemaStatements = () => statementsOf(readFileSync(path.join(process.cwd(), 'lib', 'db', 'schema.sql'), 'utf8'));
+
+/** Keeps the result of `make`, but not a failure: the next call tries again. */
+export function once<T>(make: () => Promise<T>): () => Promise<T> {
+  let kept: Promise<T> | null = null;
+  return () => {
+    if (!kept) {
+      const mine = make();
+      kept = mine;
+      mine.catch(() => { if (kept === mine) kept = null; });
+    }
+    return kept;
+  };
 }
 
-export function getDb(): Promise<Db> {
-  if (!dbPromise) {
-    dbPromise = (async () => {
-      const db = await open();
-      await migrate(db);
-      return db;
-    })();
-  }
-  return dbPromise;
-}
+const connection = once(open);
+
+export const getDb = once(async () => {
+  const db = await connection();
+  await ensureTables(db, schemaStatements(), seedStatements());
+  return db;
+});
