@@ -1,13 +1,17 @@
 'use client';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { CloseIcon, ErrorNote, PrimaryButton, Sheet, useClosing } from '@/components/ui';
+import { CloseIcon, ErrorNote, PrimaryButton, Sheet, Unsure, useClosing } from '@/components/ui';
 import { api } from '@/lib/client';
 import { vnd } from '@/lib/engine';
+import { setFlash } from '@/lib/flash';
+import { useIntent } from '@/lib/intent';
 import { CATEGORIES, CATEGORY_LABEL, type Category, type ParsedItem, type ParseResult } from '@/lib/ai/types';
 
 interface State { card: { remaining: number; state: string }; recent: { id: string; merchant: string; amount: number; type: string; at: string; counted: boolean }[] }
 type Row = ParsedItem & { key: number; edited: boolean };
+type Body = { items: ParsedItem[]; flow: 'sentence'; source?: string; proposed?: number; edited: number; removed: number } | { amount: number; method: 'cash' | 'bank' };
+const METHOD = { cash: 'Tiền mặt', bank: 'Ngân hàng' };
 
 /**
  * S6: add off-MoMo spending (FR11), mark a transfer as not spending (FR12).
@@ -18,8 +22,12 @@ export default function QuickAdd() {
   const { closing, close } = useClosing(() => router.push('/'));
   const [s, setS] = useState<State | null>(null);
   const [tab, setTab] = useState<'sentence' | 'amount'>('sentence');
-  const [err, setErr] = useState('');
-  const [busy, setBusy] = useState(false);
+  const [readErr, setReadErr] = useState('');
+  const [reading, setReading] = useState(false);
+  const { pending: unsure, busy, err, setErr, send, again } = useIntent<Body, { ids: string[]; total: number }>('/api/transactions/quick-add', (r) => {
+    setFlash({ text: `Đã thêm ${r.ids.length} khoản, ${vnd(r.total)}`, undo: r.ids });
+    close();
+  });
   useEffect(() => { api<State>('/api/state').then(setS); }, []);
 
   // Sentence flow
@@ -28,41 +36,27 @@ export default function QuickAdd() {
   const [rows, setRows] = useState<Row[]>([]);
   const [removed, setRemoved] = useState(0);
   async function read() {
-    setBusy(true); setErr('');
+    setReading(true); setReadErr('');
     try {
       const r = await api<ParseResult>('/api/ai/parse', { method: 'POST', json: { text } });
       setResult(r); setRemoved(0);
       setRows(r.items.map((it, i) => ({ ...it, key: i, edited: false })));
-    } catch (e) { setErr((e as Error).message); }
-    setBusy(false);
+    } catch (e) { setReadErr((e as Error).message); }
+    setReading(false);
   }
   function edit(key: number, patch: Partial<ParsedItem>) {
     setRows((rs) => rs.map((r) => (r.key === key ? { ...r, ...patch, edited: true } : r)));
   }
   function remove(key: number) { setRows((rs) => rs.filter((r) => r.key !== key)); setRemoved((n) => n + 1); }
-  async function confirm() {
-    setBusy(true); setErr('');
-    try {
-      await api('/api/transactions/quick-add', {
-        method: 'POST',
-        json: {
-          flow: 'sentence', source: result?.source, proposed: result?.items.length, removed,
-          edited: rows.filter((r) => r.edited).length,
-          items: rows.map(({ label, amount, category, method }) => ({ label, amount, category, method })),
-        },
-      });
-      close();
-    } catch (e) { setErr((e as Error).message); setBusy(false); }
-  }
+  const confirm = () => send({
+    flow: 'sentence', source: result?.source, proposed: result?.items.length, removed,
+    edited: rows.filter((r) => r.edited).length,
+    items: rows.map(({ label, amount, category, method }) => ({ label, amount, category, method })),
+  });
 
   // Amount flow (unchanged from phase 1)
   const [amount, setAmount] = useState(30_000);
   const [method, setMethod] = useState<'cash' | 'bank'>('cash');
-  async function addAmount() {
-    setBusy(true); setErr('');
-    try { await api('/api/transactions/quick-add', { method: 'POST', json: { amount, method } }); close(); }
-    catch (e) { setErr((e as Error).message); setBusy(false); }
-  }
 
   const transfers = s?.recent.filter((t) => t.type === 'transfer_out') ?? [];
   async function mark(id: string, counted: boolean) {
@@ -78,10 +72,13 @@ export default function QuickAdd() {
         <button type="button" aria-label="Đóng" onClick={close} className="flex h-11 w-11 items-center justify-center"><CloseIcon /></button>
       </div>
 
+      {unsure ? (
+        <Unsure busy={busy} onCheck={again} lines={'items' in unsure.body ? unsure.body.items.map((i) => ({ name: i.label, amount: vnd(i.amount) })) : [{ name: METHOD[unsure.body.method], amount: vnd(unsure.body.amount) }]} />
+      ) : (<>
       <div role="tablist" className="relative flex rounded-m bg-page p-1">
         <span aria-hidden="true" className="slide absolute inset-y-1 left-1 w-[calc(50%-4px)] rounded-s bg-white shadow-light" style={{ transform: `translateX(${tab === 'sentence' ? 0 : 100}%)` }} />
         {([['sentence', 'Gõ nhanh'], ['amount', 'Nhập số tiền']] as const).map(([k, l]) => (
-          <button key={k} role="tab" type="button" aria-selected={tab === k} onClick={() => { setTab(k); setErr(''); }}
+          <button key={k} role="tab" type="button" aria-selected={tab === k} onClick={() => { setTab(k); setErr(''); setReadErr(''); }}
             className={`relative h-9 flex-1 rounded-s text-header-s font-semibold ${tab === k ? 'text-pinkdeep' : 'text-hint'}`}>{l}</button>
         ))}
       </div>
@@ -94,9 +91,9 @@ export default function QuickAdd() {
               className="resize-none rounded-m border border-line2 p-3 text-body text-ink focus:border-primary focus:outline-none" />
           </label>
           {!result && (
-            <button type="button" onClick={read} disabled={busy || !text.trim()}
+            <button type="button" onClick={read} disabled={reading || !text.trim()}
               className="h-12 rounded-m border border-primary font-semibold text-pinkdeep disabled:opacity-40">
-              {busy ? 'Đang đọc...' : 'Đọc giúp tôi'}
+              {reading ? 'Đang đọc...' : 'Đọc giúp tôi'}
             </button>
           )}
           {result && (
@@ -165,8 +162,8 @@ export default function QuickAdd() {
           ? <p className="num text-body text-ink2">Sau khi thêm, hôm nay bạn còn tiêu được <strong>{vnd(s.card.remaining - pending)}</strong></p>
           : <p className="num text-body text-ink2">Sau khi thêm, bạn tiêu quá phần hôm nay <strong>{vnd(pending - Math.max(0, s.card.remaining))}</strong>. Phần này sẽ được chia đều cho các ngày còn lại.</p>
       )}
-      {err && <ErrorNote message={err} />}
-      {tab === 'amount' && <PrimaryButton onClick={addAmount} disabled={busy || amount <= 0}>{busy ? 'Đang thêm...' : 'Thêm khoản tiêu'}</PrimaryButton>}
+      {(err || readErr) && <ErrorNote message={err || readErr} />}
+      {tab === 'amount' && <PrimaryButton onClick={() => send({ amount, method })} disabled={busy || amount <= 0}>{busy ? 'Đang thêm...' : 'Thêm khoản tiêu'}</PrimaryButton>}
       {tab === 'sentence' && result && rows.length > 0 && (
         <PrimaryButton onClick={confirm} disabled={busy || rows.some((r) => r.amount <= 0)}>
           {busy ? 'Đang thêm...' : `Thêm ${rows.length} khoản, ${vnd(pending)}`}
@@ -190,6 +187,7 @@ export default function QuickAdd() {
           ))}
         </div>
       )}
+      </>)}
     </Sheet>
   );
 }

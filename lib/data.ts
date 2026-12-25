@@ -23,12 +23,16 @@ export interface UserRow {
   goodnews_opt_out: boolean; sunday_opt_out: boolean; demo_now: string | null;
 }
 
+/** A row of the transactions table, as the app uses it. */
+export type LedgerTx = Transaction & { merchant: string; category: string };
+
 export interface Ctx {
+  uid: string;
   user: UserRow;
   now: Date;
   today: string;
   plan: (Plan & { id: number }) | null;
-  txs: (Transaction & { merchant: string; category: string })[];
+  txs: LedgerTx[];
   estimates: WeeklyEstimate[];
   bills: { id: string; payee: string; due_day: number; amount: number }[];
 }
@@ -77,7 +81,7 @@ export async function loadCtx(uid?: string): Promise<Ctx> {
   }));
   const estimates = estimateRows
     .map((e) => ({ answeredOn: e.answered_on, range: e.range }));
-  return { user, now, today, plan, txs, estimates, bills };
+  return { uid: id, user, now, today, plan, txs, estimates, bills };
 }
 
 export function today(ctx: Ctx) {

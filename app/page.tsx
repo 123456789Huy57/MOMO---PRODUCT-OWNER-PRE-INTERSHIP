@@ -1,11 +1,12 @@
 'use client';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import AllowanceCard, { type CardData } from '@/components/AllowanceCard';
 import { CloseIcon, ErrorNote, Header, PrototypeTag, Section, Spinner } from '@/components/ui';
 import { api, track } from '@/lib/client';
 import Tabs from '@/components/Tabs';
 import { vnd, vndShort } from '@/lib/engine';
+import { takeFlash, type Flash } from '@/lib/flash';
 
 interface State {
   user: { id: string; name: string };
@@ -16,7 +17,7 @@ interface State {
   month: { budget: number; goal: number; spent: number } | null;
   upcoming: { name: string; dueDay: number; amount: number }[];
   week: { date: string; day: number; label: string; allowance: number | null; today: boolean }[];
-  recent: { id: string; merchant: string; amount: number; type: string; at: string; counted: boolean }[];
+  recent: { id: string; merchant: string; amount: number; type: string; at: string; counted: boolean; undone: boolean; canUndo: boolean }[];
   goodNews: number | null;
   sundayPrompt: boolean;
 }
@@ -29,7 +30,20 @@ export default function Overview() {
   const [s, setS] = useState<State | null>(null);
   const [err, setErr] = useState('');
   const [hideNews, setHideNews] = useState(false);
-  useEffect(() => { api<State>('/api/state').then(setS).catch((e) => setErr(e.message)); }, []);
+  const load = useCallback(() => api<State>('/api/state').then((r) => { setS(r); setErr(''); }).catch((e) => setErr(e.message)), []);
+  useEffect(() => { load(); }, [load]);
+
+  const [flash, setFlash] = useState<Flash | null>(null);
+  const [undoing, setUndoing] = useState(false);
+  useEffect(() => { const f = takeFlash(); if (f) setFlash(f); }, []);
+  useEffect(() => { if (!flash) return; const id = setTimeout(() => setFlash(null), 10_000); return () => clearTimeout(id); }, [flash]);
+  /** Repeating it is harmless, so a lost answer needs no special screen. */
+  async function undo(ids: string[]) {
+    setUndoing(true);
+    try { await api('/api/transactions/reverse', { method: 'POST', json: { ids } }); await load(); setFlash({ text: ids.length > 1 ? `Đã hoàn tác ${ids.length} khoản` : 'Đã hoàn tác', undo: [] }); }
+    catch (e) { setFlash({ text: (e as Error).message, undo: ids }); }
+    setUndoing(false);
+  }
 
   return (
     <main className="flex flex-col pb-24">
@@ -134,13 +148,25 @@ export default function Overview() {
                   <span className="flex h-9 w-9 items-center justify-center rounded-m bg-tonal text-header-s font-bold text-pinkdeep">{t.merchant.slice(0, 1)}</span>
                   <div className="flex flex-1 flex-col">
                     <span className="text-header-s font-semibold">{t.merchant}</span>
-                    <span className="text-desc text-hint">{timeVN(t.at)}{t.counted ? '' : ', không tính là chi tiêu'}</span>
+                    <span className="text-desc text-hint">{timeVN(t.at)}{t.undone ? ', đã hoàn tác' : t.counted ? '' : ', không tính là chi tiêu'}</span>
                   </div>
-                  <span className="num text-header-s font-semibold">{t.type === 'topup' || t.type === 'refund' ? '+' : '−'}{vnd(t.amount)}</span>
+                  <span className="flex flex-col items-end">
+                    <span className={`num text-header-s font-semibold ${t.undone ? 'text-hint line-through' : ''}`}>{t.type === 'topup' || t.type === 'refund' ? '+' : '−'}{vnd(t.amount)}</span>
+                    {t.canUndo && <button type="button" disabled={undoing} onClick={() => undo([t.id])} aria-label={`Hoàn tác ${t.merchant}`} className="min-h-6 text-desc font-semibold text-pinkdeep underline underline-offset-4">Hoàn tác</button>}
+                  </span>
                 </div>
               ))}
             </Section>
           </>
+        )}
+      </div>
+      {/* Over the page, so the card stays where it was. The same undo is in the list of recent spending. */}
+      <div role="status" className="pointer-events-none fixed inset-x-0 bottom-4 z-20 mx-auto max-w-[430px] px-4">
+        {flash && (
+          <div className="a-rise pointer-events-auto flex min-h-12 items-center justify-between gap-3 rounded-m bg-ink px-4 py-2 text-body text-white">
+            <span className="num">{flash.text}</span>
+            {flash.undo.length > 0 && <button type="button" disabled={undoing} onClick={() => undo(flash.undo)} className="min-h-9 shrink-0 text-header-s font-bold underline underline-offset-4">{undoing ? 'Đang hoàn tác...' : 'Hoàn tác'}</button>}
+          </div>
         )}
       </div>
     </main>

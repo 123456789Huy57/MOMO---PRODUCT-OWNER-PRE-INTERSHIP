@@ -1,13 +1,14 @@
 'use client';
 import Link from 'next/link';
 import { useState } from 'react';
-import { ErrorNote, Header, PrimaryButton, SecondaryButton, Section } from '@/components/ui';
-import { api } from '@/lib/client';
+import { ErrorNote, Header, PrimaryButton, SecondaryButton, Section, Unsure } from '@/components/ui';
 import { vnd, type CardState } from '@/lib/engine';
+import { useIntent } from '@/lib/intent';
 
 const MERCHANTS = ['Cà phê Góc Phố', 'Quán cơm trưa', 'Siêu thị mini', 'Xe công nghệ', 'Trà sữa'];
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '000', '0', 'del'];
 
+interface PayBody { merchant: string; amount: number; type: 'payment' | 'paylater'; simulateSlowEngine: boolean }
 interface PayResult {
   id: string; amount: number; merchant: string; at: string;
   line: { remaining: number; allowance: number; state: CardState; tomorrow: number | null } | null;
@@ -20,20 +21,13 @@ export default function Pay() {
   const [amount, setAmount] = useState(45_000);
   const [source, setSource] = useState<'payment' | 'paylater'>('payment');
   const [slow, setSlow] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState('');
   const [done, setDone] = useState<PayResult | null>(null);
+  const { pending, busy, err, send, again } = useIntent<PayBody, PayResult>('/api/payments', (r, body) => { setSource(body.type); setDone(r); });
 
   function press(k: string) {
     const s = String(amount);
     const next = k === 'del' ? s.slice(0, -1) || '0' : (s === '0' ? '' : s) + k;
     setAmount(Math.min(50_000_000, Number(next) || 0));
-  }
-  async function pay() {
-    setBusy(true); setErr('');
-    try { setDone(await api<PayResult>('/api/payments', { method: 'POST', json: { merchant, amount, type: source, simulateSlowEngine: slow } })); }
-    catch (e) { setErr((e as Error).message); }
-    finally { setBusy(false); }
   }
 
   if (done) {
@@ -72,7 +66,7 @@ export default function Pay() {
 
         <Section label="Chi tiết giao dịch" className="mx-4 mt-3 py-1">
           <div className="flex justify-between border-b border-line py-3 text-body"><span className="text-hint">Nguồn tiền</span><span>{source === 'paylater' ? 'Ví Trả Sau' : 'Ví'}</span></div>
-          <div className="flex justify-between py-3 text-body"><span className="text-hint">Mã giao dịch</span><span className="num">{done.id.slice(-10).toUpperCase()}</span></div>
+          <div className="flex justify-between py-3 text-body"><span className="text-hint">Mã giao dịch</span><span className="num">{done.id.replace(/-/g, '').slice(-10).toUpperCase()}</span></div>
         </Section>
 
         <div className="mx-4 mt-3 flex h-28 items-center justify-center rounded-m border border-dashed border-[#C6C6C6] px-6 text-center text-body text-hint">
@@ -84,6 +78,15 @@ export default function Pay() {
           <SecondaryButton href="/">Về trang chủ</SecondaryButton>
           <PrimaryButton onClick={() => { setDone(null); setAmount(45_000); }}>Giao dịch mới</PrimaryButton>
         </div>
+      </main>
+    );
+  }
+
+  if (pending) {
+    return (
+      <main className="flex min-h-dvh flex-col pb-6">
+        <Header title="Thanh toán" back="/" />
+        <div className="px-4 pt-2"><Unsure busy={busy} onCheck={again} lines={[{ name: pending.body.merchant, amount: vnd(pending.body.amount) }]} /></div>
       </main>
     );
   }
@@ -123,7 +126,7 @@ export default function Pay() {
           ))}
         </div>
         {err && <ErrorNote message={err} />}
-        <PrimaryButton onClick={pay} disabled={busy || amount <= 0}>{busy ? 'Đang thanh toán...' : 'Xác nhận thanh toán'}</PrimaryButton>
+        <PrimaryButton onClick={() => send({ merchant, amount, type: source, simulateSlowEngine: slow })} disabled={busy || amount <= 0}>{busy ? 'Đang thanh toán...' : 'Xác nhận thanh toán'}</PrimaryButton>
         <label className="flex items-center gap-2 text-desc text-hint">
           <input type="checkbox" checked={slow} onChange={() => setSlow(!slow)} className="h-4 w-4 accent-primary" />
           Demo: giả lập engine chậm 600 ms để thử NFR03

@@ -4,6 +4,7 @@ import {
   addDays, computeDay, dayOfMonth, isEligible, lastPlanChange, monthHistory, offerBudgetReview, reserveFor, spendingEffect,
   tomorrowEstimate, unpaidBills, vnDate, weekday, RANGE_MIDPOINT,
 } from './engine';
+import { reversedBy } from './ledger';
 
 export function overview(ctx: Ctx) {
   const t = today(ctx);
@@ -19,9 +20,12 @@ export function overview(ctx: Ctx) {
     return { date, day: dayOfMonth(date), label: ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'][i], allowance: r?.allowance ?? null, today: date === ctx.today };
   });
   const upcoming = ctx.plan ? unpaidBills(ctx.plan, ctx.txs, addDays(ctx.today, 1)) : [];
-  const recent = [...ctx.txs].reverse().slice(0, 5).map((x) => ({
+  // A reversal is not listed by itself: the row it cancels says so.
+  const undone = new Set(ctx.txs.map((x) => reversedBy(x.id)));
+  const recent = ctx.txs.filter((x) => !reversedBy(x.id)).slice(-5).reverse().map((x) => ({
     id: x.id, merchant: x.merchant || 'Giao dịch', amount: x.amount, type: x.type, at: x.occurredAt,
-    counted: spendingEffect(x) !== 0, notSpending: !!x.notSpending,
+    counted: spendingEffect(x) !== 0 && !undone.has(x.id), notSpending: !!x.notSpending, undone: undone.has(x.id),
+    canUndo: x.type === 'manual' && x.source === 'manual' && !x.billId && vnDate(x.occurredAt) === ctx.today && !undone.has(x.id),
   }));
   const isSunday = weekday(ctx.today) === 0;
   const hour = Number(new Date(ctx.now.getTime() + 7 * 3600000).toISOString().slice(11, 13));

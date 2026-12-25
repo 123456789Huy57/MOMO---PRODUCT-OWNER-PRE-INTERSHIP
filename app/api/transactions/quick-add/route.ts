@@ -1,46 +1,45 @@
-import { currentUserId, db, loadCtx, logEvent, persistDay, today } from '@/lib/data';
-import { advanceClock } from '@/lib/clock';
-import { fail } from '@/lib/api/errors';
-import { amount, isInt, isObject, readBody, text } from '@/lib/api/input';
-import { route } from '@/lib/api/route';
 import { CATEGORIES, CATEGORY_LABEL, MAX_AMOUNT, MAX_ITEMS, type Category } from '@/lib/ai/types';
-
-interface Item { amount: number; label?: unknown; category?: unknown; method?: unknown }
+import { fail } from '@/lib/api/errors';
+import { amount, idempotencyKey, isInt, isObject, readBody, text } from '@/lib/api/input';
+import { route } from '@/lib/api/route';
+import { background } from '@/lib/background';
+import { advanceClock } from '@/lib/clock';
+import { currentUserId, loadCtx, logEvent, persistDay, today, type LedgerTx } from '@/lib/data';
+import { itemId, saveOnce } from '@/lib/ledger';
 
 const count = (v: unknown) => (isInt(v) && v >= 0 && v <= 100 ? v : null);
 
 /**
  * FR11: add off-MoMo spending. Accepts one amount (manual form) or a confirmed list from the
- * typed-sentence flow. Only items the user confirmed reach this endpoint.
+ * typed-sentence flow. Only items the user confirmed reach this endpoint. The list is saved whole or not at all.
  */
 export const POST = route('transactions/quick-add', async (req: Request) => {
   const body = await readBody(req);
+  const key = idempotencyKey(req);
   const raw = Array.isArray(body.items) ? body.items : [{ amount: body.amount, method: body.method }];
   if (raw.length === 0 || raw.length > MAX_ITEMS) fail('bad_items');
-  const items: Item[] = raw.map((it) => (isObject(it) ? { ...it, amount: amount(it.amount, MAX_AMOUNT) } : fail('bad_items')));
+  const items = raw.map((it) => {
+    if (!isObject(it)) fail('bad_items');
+    const method = it.method === 'bank' ? 'Chuyển khoản ngân hàng' : 'Tiền mặt', label = text(it.label, 60, '');
+    return {
+      amount: amount(it.amount, MAX_AMOUNT), merchant: label ? `${label} (${method.toLowerCase()})` : method,
+      category: CATEGORIES.includes(it.category as Category) ? CATEGORY_LABEL[it.category as Category] : 'Khác',
+    };
+  });
   const uid = await currentUserId();
   const ctx = await loadCtx(uid);
-  const d = await db();
-  const stamp = Date.now();
-  for (const [i, it] of items.entries()) {
-    const method = it.method === 'bank' ? 'Chuyển khoản ngân hàng' : 'Tiền mặt';
-    const cat = CATEGORIES.includes(it.category as Category) ? CATEGORY_LABEL[it.category as Category] : 'Khác';
-    const label = text(it.label, 60, '') ? `${text(it.label, 60, '')} (${method.toLowerCase()})` : method;
-    await d.query(
-      `INSERT INTO transactions (id,user_id,amount,type,source,merchant,category,occurred_at) VALUES ($1,$2,$3,'manual','manual',$4,$5,$6)`,
-      [`${uid}-m${stamp}-${i}`, uid, it.amount, label, cat, ctx.now.toISOString()]);
-  }
-  await advanceClock(uid, ctx.now, 60_000);
+  const rows: LedgerTx[] = items.map((it, i) => ({ ...it, id: itemId(uid, key, i), type: 'manual', source: 'manual', occurredAt: ctx.now.toISOString() }));
+  const { replayed } = await saveOnce(ctx, itemId(uid, key, 0).slice(0, -1), rows, [advanceClock(uid, ctx.now, 60_000)]);
   const total = items.reduce((s, it) => s + it.amount, 0);
-  if (body.flow === 'sentence') {
-    await logEvent(uid, 'allowance_ai_confirmed', {
-      items: items.length, total, proposed: count(body.proposed), edited: count(body.edited) ?? 0, removed: count(body.removed) ?? 0,
-      source: body.source === 'gemini' || body.source === 'rules' ? body.source : null, demo_date: ctx.today,
-    });
-  } else {
-    await logEvent(uid, 'allowance_quick_add', { amount: total, method: items[0].method === 'bank' ? 'bank' : 'cash', demo_date: ctx.today });
+  if (!replayed) {
+    background('quick_add_event', () => (body.flow === 'sentence'
+      ? logEvent(uid, 'allowance_ai_confirmed', {
+        items: items.length, total, proposed: count(body.proposed), edited: count(body.edited) ?? 0, removed: count(body.removed) ?? 0,
+        source: body.source === 'gemini' || body.source === 'rules' ? body.source : null, demo_date: ctx.today,
+      })
+      : logEvent(uid, 'allowance_quick_add', { amount: total, method: body.method === 'bank' ? 'bank' : 'cash', demo_date: ctx.today })));
   }
   const after = await loadCtx(uid);
   await persistDay(after);
-  return today(after);
+  return { ...today(after), ids: rows.map((r) => r.id), total, replayed };
 });

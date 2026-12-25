@@ -118,6 +118,20 @@ export function Spinner() {
   return <div role="status" aria-label="Đang tải" className="mx-auto my-16 h-8 w-8 animate-spin rounded-full border-2 border-line2 border-t-primary" />;
 }
 
+/** Shown instead of the form while nobody knows whether the money was saved, so the amount cannot change in between. */
+export function Unsure({ lines, busy, onCheck }: { lines: { name: string; amount: string }[]; busy: boolean; onCheck: () => void }) {
+  return (
+    <section role="alert" aria-label="Chưa rõ kết quả" className="flex flex-col gap-3 rounded-m bg-tonal p-4">
+      <h2 className="text-header font-bold">Chưa biết đã ghi hay chưa</h2>
+      <ul className="flex flex-col gap-1 text-body">
+        {lines.map((l, i) => <li key={i} className="flex justify-between gap-3"><span>{l.name}</span><span className="num shrink-0 font-semibold">{l.amount}</span></li>)}
+      </ul>
+      <p className="text-body text-ink2">Máy chủ chưa kịp trả lời. Bấm Kiểm tra lại, khoản này chỉ được ghi một lần.</p>
+      <PrimaryButton onClick={onCheck} disabled={busy}>{busy ? 'Đang kiểm tra...' : 'Kiểm tra lại'}</PrimaryButton>
+    </section>
+  );
+}
+
 export function ErrorNote({ message }: { message: string }) {
   return <p role="alert" className="rounded-s bg-[#FEE8EA] px-3 py-2 text-body text-[#C41B24]">{message}</p>;
 }

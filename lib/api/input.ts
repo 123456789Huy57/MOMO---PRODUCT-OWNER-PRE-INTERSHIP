@@ -38,5 +38,13 @@ export function amount(v: unknown, max: number, code: ErrorCode = 'bad_amount'):
   return isInt(v) && v > 0 && v <= max ? v : fail(code);
 }
 export const text = (v: unknown, max: number, fallback: string) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : fallback);
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/** The key a client keeps for one payment. Tabs opened before 25/12/2026 send none and get a new one. */
+export function idempotencyKey(req: Request): string {
+  const key = req.headers.get('idempotency-key');
+  if (key === null) return crypto.randomUUID();
+  return UUID.test(key) ? key.toLowerCase() : fail('bad_key');
+}
+
 /** `in` also finds inherited names such as "toString", so ask for own keys only. */
 export const isKeyOf = <T extends object>(o: T, k: unknown): k is keyof T => typeof k === 'string' && Object.hasOwn(o, k);

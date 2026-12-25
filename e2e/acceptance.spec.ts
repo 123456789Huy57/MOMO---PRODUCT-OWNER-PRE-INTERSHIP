@@ -202,3 +202,44 @@ test('Try a purchase before set-up points to set-up', async ({ page }) => {
   await page.goto('/try');
   await expect(page.getByRole('link', { name: 'Bắt đầu thiết lập' })).toBeVisible();
 });
+
+/** The server gets the request but its answer is lost on the way back. */
+async function loseFirstAnswer(page: Page, path: string) {
+  let n = 0;
+  await page.route(`**${path}`, async (r) => { if (++n === 1) { await r.fetch(); await r.abort(); } else await r.continue(); });
+}
+
+test('A lost answer: the amount is locked, checking again saves nothing twice, also after a reload', async ({ page }) => {
+  await as(page, 'trang');
+  await loseFirstAnswer(page, '/api/payments');
+  await page.goto('/pay');
+  await page.getByRole('button', { name: 'Xác nhận thanh toán' }).click();
+  await expect(page.getByText('Chưa biết đã ghi hay chưa')).toBeVisible();
+  await expect(page.getByRole('button', { name: '9', exact: true })).toHaveCount(0); // no keypad: the amount cannot change
+  await page.reload();
+  await expect(page.getByText('Chưa biết đã ghi hay chưa')).toBeVisible();
+  await page.getByRole('button', { name: 'Kiểm tra lại' }).click();
+  await expect(page.getByText('Thanh toán thành công')).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Tiền tiêu hôm nay' })).toContainText(money(45_000));
+  expect((await state(page)).card.remaining).toBe(45_000);
+});
+
+test('Quick add can be undone from the message and from the list', async ({ page }) => {
+  await as(page, 'trang');
+  const add = async () => {
+    await page.goto('/quick-add');
+    await page.getByRole('textbox').fill('phở 50, gửi xe 5k');
+    await page.getByRole('button', { name: 'Đọc giúp tôi' }).click();
+    await page.getByRole('button', { name: /Thêm 2 khoản/ }).click();
+    await page.waitForURL('/');
+    await expect(page.getByText(`Đã thêm 2 khoản, ${money(55_000)}`)).toBeVisible();
+  };
+  await add();
+  await page.getByRole('button', { name: 'Hoàn tác', exact: true }).click();
+  await expect(page.getByText('Đã hoàn tác 2 khoản')).toBeVisible();
+  expect((await state(page)).card.remaining).toBe(90_000);
+  await add();
+  await page.getByRole('button', { name: 'Hoàn tác gửi xe (tiền mặt)' }).click();
+  await expect(page.getByText('Đã hoàn tác', { exact: true })).toBeVisible();
+  expect((await state(page)).card.remaining).toBe(40_000);
+});
