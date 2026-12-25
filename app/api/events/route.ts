@@ -1,17 +1,14 @@
-import { currentUserId, logEvent, loadCtx } from '@/lib/data';
-import { ok, bad } from '@/lib/http';
+import { fail } from '@/lib/api/errors';
+import { readBody } from '@/lib/api/input';
+import { route } from '@/lib/api/route';
+import { currentUserId, loadCtx, logEvent } from '@/lib/data';
+import { clientEvent } from '@/lib/events';
 
-const CLIENT_EVENTS = new Set([
-  'allowance_setup_viewed', 'allowance_card_viewed', 'allowance_calendar_viewed', 'allowance_success_line_viewed',
-  'allowance_explain_opened', 'allowance_goodnews_opened', 'allowance_tried',
-]);
-
-/** Client-side events of the tracking plan; server-side ones are logged inside their own routes. */
-export async function POST(req: Request) {
-  const { name, props } = await req.json().catch(() => ({}));
-  if (!CLIENT_EVENTS.has(name)) return bad('Unknown event');
+export const POST = route('events', async (req: Request) => {
+  const body = await readBody(req);
+  const e = clientEvent(body.name, body.props) ?? fail('bad_event');
   const uid = await currentUserId();
   const ctx = await loadCtx(uid);
-  await logEvent(uid, name, { ...(props ?? {}), demo_date: ctx.today });
-  return ok({ ok: true });
-}
+  await logEvent(uid, e.name, { ...e.props, demo_date: ctx.today });
+  return { ok: true };
+});

@@ -3,23 +3,25 @@ import { currentUserId, db, loadCtx, PERSONAS } from '@/lib/data';
 import { runNightly } from '@/lib/jobs';
 import { seed } from '@/lib/seed';
 import { addDays, weekday } from '@/lib/engine';
-import { bad, ok } from '@/lib/http';
+import { fail } from '@/lib/api/errors';
+import { readBody } from '@/lib/api/input';
+import { route } from '@/lib/api/route';
 
 const vnInstant = (date: string, time: string) => new Date(`${date}T${time}:00+07:00`).toISOString();
 
 /** Demo tools only: switch persona, move the clock, reset the data. */
-export async function POST(req: Request) {
-  if (process.env.DEMO_TOOLS === 'off') return bad('Demo tools are disabled', 403);
-  const body = await req.json().catch(() => ({}));
+export const POST = route('demo/clock', async (req: Request) => {
+  if (process.env.DEMO_TOOLS === 'off') fail('demo_off');
+  const body = await readBody(req);
   const d = await db();
   if (body.action === 'persona') {
-    if (!(PERSONAS as readonly string[]).includes(body.persona)) return bad('Persona không hợp lệ');
-    (await cookies()).set('uid', body.persona, { path: '/', sameSite: 'lax' });
-    return ok({ ok: true });
+    if (!(PERSONAS as readonly string[]).includes(String(body.persona))) fail('bad_action');
+    (await cookies()).set('uid', String(body.persona), { path: '/', sameSite: 'lax' });
+    return { ok: true };
   }
   if (body.action === 'reset') {
     await seed(d);
-    return ok({ ok: true });
+    return { ok: true };
   }
   const uid = await currentUserId();
   const ctx = await loadCtx(uid);
@@ -27,7 +29,7 @@ export async function POST(req: Request) {
     const next = addDays(ctx.today, 1);
     await d.query('UPDATE users SET demo_now = $2 WHERE id = $1', [uid, vnInstant(next, '08:00')]);
     const job = await runNightly(uid);
-    return ok({ ok: true, date: next, job });
+    return { ok: true, date: next, job };
   }
   if (body.action === 'sunday-evening') {
     const wd = weekday(ctx.today);
@@ -38,7 +40,7 @@ export async function POST(req: Request) {
       await runNightly(uid);
     }
     await d.query('UPDATE users SET demo_now = $2 WHERE id = $1', [uid, vnInstant(sunday, '19:00')]);
-    return ok({ ok: true, date: sunday });
+    return { ok: true, date: sunday };
   }
-  return bad('Hành động không hợp lệ');
-}
+  return fail('bad_action');
+});

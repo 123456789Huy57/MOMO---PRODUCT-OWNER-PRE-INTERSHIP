@@ -1,7 +1,5 @@
+import { route } from '@/lib/api/route';
 import { funnel } from '@/lib/views';
-import { ok } from '@/lib/http';
 export const dynamic = 'force-dynamic';
 
-export async function GET() {
-  return ok(await funnel());
-}
+export const GET = route('admin/funnel', () => funnel());

@@ -1,12 +1,12 @@
+import { fail } from '@/lib/api/errors';
+import { route } from '@/lib/api/route';
 import { runNightly } from '@/lib/jobs';
-import { bad, ok } from '@/lib/http';
 export const dynamic = 'force-dynamic';
 
 // Vercel Cron calls GET at 17:00 UTC = 00:00 Asia/Ho_Chi_Minh (see vercel.json).
-export async function GET(req: Request) {
+export const GET = route('jobs/recompute', async (req: Request) => {
   const secret = process.env.CRON_SECRET;
-  if (secret && req.headers.get('authorization') !== `Bearer ${secret}`) return bad('Unauthorized', 401);
-  const t = performance.now();
-  const result = await runNightly();
-  return ok({ result, ms: Math.round(performance.now() - t) });
-}
+  // Without a secret the address is open only on a developer's machine, never on the deployed app.
+  if (secret ? req.headers.get('authorization') !== `Bearer ${secret}` : process.env.VERCEL_ENV === 'production') fail('unauthorized');
+  return { result: await runNightly() };
+});

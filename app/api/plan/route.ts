@@ -1,11 +1,12 @@
 import { currentUserId, db, loadCtx, logEvent, persistDay, today } from '@/lib/data';
 import { validateGoal } from '@/lib/engine';
-import { bad, isInt, ok } from '@/lib/http';
+import { fail } from '@/lib/api/errors';
+import { isInt, readBody } from '@/lib/api/input';
+import { route } from '@/lib/api/route';
 
 /** FR15 / BR10: change budget or goal; also notification switches and turning the feature off. */
-export async function PATCH(req: Request) {
-  const body = await req.json().catch(() => null);
-  if (!body) return bad('Thiếu dữ liệu');
+export const PATCH = route('plan', async (req: Request) => {
+  const body = await readBody(req);
   const uid = await currentUserId();
   const ctx = await loadCtx(uid);
   const d = await db();
@@ -24,12 +25,12 @@ export async function PATCH(req: Request) {
     changes.off = true;
   }
   if (body.budget !== undefined || body.goal !== undefined) {
-    if (!ctx.plan) return bad('Chưa thiết lập');
+    if (!ctx.plan) fail('not_set_up');
     const budget = body.budget ?? ctx.plan.budget;
     const goal = body.goal ?? ctx.plan.goal;
-    if (!isInt(budget) || !isInt(goal)) return bad('Số tiền không hợp lệ');
+    if (!isInt(budget) || !isInt(goal)) fail('bad_amount');
     const err = validateGoal(budget, goal);
-    if (err) return bad(err);
+    if (err) fail('bad_plan', err);
     if (budget !== ctx.plan.budget || goal !== ctx.plan.goal) {
       // BR10: keep what applied until yesterday. A second change on the same day keeps the first row.
       await d.query(
@@ -43,5 +44,5 @@ export async function PATCH(req: Request) {
   await logEvent(uid, 'allowance_settings_changed', { ...changes, demo_date: ctx.today });
   const after = await loadCtx(uid);
   await persistDay(after);
-  return ok({ ok: true, today: today(after), goodnewsOptOut: after.user.goodnews_opt_out, sundayOptOut: after.user.sunday_opt_out });
-}
+  return { ok: true, today: today(after), goodnewsOptOut: after.user.goodnews_opt_out, sundayOptOut: after.user.sunday_opt_out };
+});

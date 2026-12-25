@@ -1,6 +1,7 @@
 import { currentUserId, db, loadCtx, logEvent, persistDay, today } from '@/lib/data';
 import { tomorrowEstimate } from '@/lib/engine';
-import { bad, isInt, ok } from '@/lib/http';
+import { amount, readBody, text } from '@/lib/api/input';
+import { route } from '@/lib/api/route';
 import { advanceClock } from '@/lib/clock';
 
 const LINE_TIMEOUT_MS = 300; // NFR03: past this the success screen shows without the line
@@ -9,11 +10,11 @@ function withTimeout<T>(p: Promise<T>, ms: number): Promise<T | 'timeout'> {
   return Promise.race([p, new Promise<'timeout'>((r) => setTimeout(() => r('timeout'), ms))]);
 }
 
-export async function POST(req: Request) {
+export const POST = route('payments', async (req: Request) => {
   const t0 = performance.now();
-  const body = await req.json().catch(() => null);
-  if (!body || !isInt(body.amount) || body.amount <= 0 || body.amount > 50_000_000) return bad('Số tiền không hợp lệ');
-  const merchant = typeof body.merchant === 'string' ? body.merchant.slice(0, 60) : 'Cửa hàng';
+  const body = await readBody(req);
+  const paid = amount(body.amount, 50_000_000);
+  const merchant = text(body.merchant, 60, 'Cửa hàng'), category = text(body.category, 40, 'Ăn uống');
   const type = body.type === 'paylater' ? 'paylater' : 'payment';
   const uid = await currentUserId();
   const before = await loadCtx(uid);
@@ -22,7 +23,7 @@ export async function POST(req: Request) {
   // 1. The payment itself (simulated). Nothing below may block or fail it.
   await d.query(
     `INSERT INTO transactions (id,user_id,amount,type,source,merchant,category,occurred_at) VALUES ($1,$2,$3,$4,'momo',$5,$6,$7)`,
-    [id, uid, body.amount, type, merchant, body.category ?? 'Ăn uống', before.now.toISOString()]);
+    [id, uid, paid, type, merchant, category, before.now.toISOString()]);
   await advanceClock(uid, before.now, 60_000);
   const paidMs = performance.now() - t0;
 
@@ -39,12 +40,12 @@ export async function POST(req: Request) {
   const line = await withTimeout(engine, LINE_TIMEOUT_MS).catch(() => 'timeout' as const);
   const engineMs = performance.now() - t1;
   if (line && line !== 'timeout') {
-    await logEvent(uid, 'allowance_success_line_viewed', { remaining: line.remaining, state: line.state, payment_amount: body.amount, demo_date: before.today });
+    await logEvent(uid, 'allowance_success_line_viewed', { remaining: line.remaining, state: line.state, payment_amount: paid, demo_date: before.today });
   }
-  return ok({
-    id, amount: body.amount, merchant, at: before.now.toISOString(),
+  return {
+    id, amount: paid, merchant, at: before.now.toISOString(),
     line: line === 'timeout' ? null : line,
     timedOut: line === 'timeout',
     timing: { paymentMs: Math.round(paidMs), engineMs: Math.round(engineMs) },
-  });
-}
+  };
+});
