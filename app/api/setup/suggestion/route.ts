@@ -9,6 +9,7 @@ export const GET = route('setup/suggestion', async () => {
   const month = ctx.today.slice(0, 7);
   const before = ctx.txs.filter((t) => vnDate(t.occurredAt) < ctx.today && vnDate(t.occurredAt).slice(0, 7) === month);
   const paidBills = new Set(before.filter((t) => t.billId).map((t) => t.billId));
+  const old = ctx.plans.find((p) => p.month === month);
   const suggested = suggestBudget(ctx.txs, ctx.today);
   background('setup_viewed_event', () => logEvent(ctx, 'allowance_setup_viewed', { suggested, entry: 'card' }));
   return {
@@ -18,6 +19,7 @@ export const GET = route('setup/suggestion', async () => {
     spentBefore: before.reduce((s, t) => s + spendingEffect(t), 0),
     daysLeft: daysLeft(ctx.today),
     eligible: isEligible(ctx.txs, ctx.today),
-    bills: ctx.bills.map((b) => ({ id: b.id, payee: b.payee, dueDay: b.due_day, amount: b.amount, paid: paidBills.has(b.id) })),
+    bills: ctx.bills.map((b) => ({ id: b.id, payee: b.payee, dueDay: b.due_day, amount: b.amount, paid: paidBills.has(b.id), kept: old?.bills.find((x) => x.id === b.id)?.kept ?? true })),
+    billsLocked: !!old, // set up before in this month: the bills keep that choice (BR10)
   };
 });

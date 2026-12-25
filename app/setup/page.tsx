@@ -7,7 +7,8 @@ import { allowanceFormula, vnd } from '@/lib/engine';
 
 interface Suggestion {
   month: string; suggested: number | null; presets: number[]; spentBefore: number; daysLeft: number; eligible: boolean;
-  bills: { id: string; payee: string; dueDay: number; amount: number; paid: boolean }[];
+  bills: { id: string; payee: string; dueDay: number; amount: number; paid: boolean; kept: boolean }[];
+  billsLocked: boolean;
 }
 
 const parseVnd = (s: string) => Number(s.replace(/\D/g, '')) || 0;
@@ -27,7 +28,7 @@ export default function Setup() {
     api<Suggestion>('/api/setup/suggestion').then((r) => {
       setS(r);
       setBudget(r.suggested ?? r.presets[1]);
-      setKept(Object.fromEntries(r.bills.map((b) => [b.id, true])));
+      setKept(Object.fromEntries(r.bills.map((b) => [b.id, b.kept])));
     }).catch((e) => setErr(e.message));
   }, []);
 
@@ -84,7 +85,7 @@ export default function Setup() {
               <h2 className="py-1.5 text-header font-bold">Hóa đơn tháng này, giữ sẵn tiền</h2>
               {s.bills.map((b) => (
                 <label key={b.id} className="flex min-h-12 items-center gap-3 border-t border-line">
-                  <input type="checkbox" checked={!!kept[b.id]} onChange={() => setKept({ ...kept, [b.id]: !kept[b.id] })} className="h-5 w-5 accent-primary" />
+                  <input type="checkbox" checked={!!kept[b.id]} disabled={s.billsLocked} onChange={() => setKept({ ...kept, [b.id]: !kept[b.id] })} className="h-5 w-5 accent-primary" />
                   <span className="flex flex-1 flex-col">
                     <span className="text-header-s font-semibold">{b.payee}</span>
                     <span className="text-desc text-hint">Ngày {b.dueDay}{b.paid ? ', đã trả tháng này' : ''}</span>
@@ -92,6 +93,7 @@ export default function Setup() {
                   <span className="num text-header-s font-semibold">{vnd(b.amount)}</span>
                 </label>
               ))}
+              {s.billsLocked && <p className="border-t border-line pt-2 text-desc text-hint">Tháng này bạn đã thiết lập một lần nên hóa đơn giữ như cũ, để số của các ngày đã qua không đổi.</p>}
             </Section>
           )}
 
