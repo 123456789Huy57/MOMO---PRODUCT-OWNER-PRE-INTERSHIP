@@ -38,6 +38,7 @@ Lý do được ghi vào event `allowance_ai_parsed`. Dù AI hay rule đọc th�
 `/api/ai/parse` là địa chỉ công khai, mỗi lần gọi dùng hạn mức Gemini của dự án. Phần này nằm trong `lib/ai/limit.ts`.
 
 - Đếm trong bảng `ai_usage`, vì các instance trên Vercel không dùng chung bộ nhớ.
+- Bộ đếm cũ nằm lại trong bảng, tối đa bốn dòng cho mỗi lần gọi. Ứng dụng không có câu xóa nào.
 - Người gọi được nhận ra bằng mã băm của địa chỉ IP, đổi mỗi ngày. Không lưu IP. Những người dùng chung một mạng sẽ dùng chung lượt.
 - "Phút" và "ngày" tính theo giờ UTC, ngày mới bắt đầu lúc 07:00 giờ Việt Nam.
 - Lần gọi bị từ chối không trừ vào lượt trong ngày.

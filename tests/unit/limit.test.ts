@@ -36,13 +36,14 @@ describe('limit on Gemini calls', () => {
     const r = await Promise.all(Array.from({ length: 12 }, () => takeTurn(open, 'a', at('09:00:00'), { ...MAX, appMinute: 99, appDay: 99 })));
     expect(r.filter((x) => x === null).length).toBeLessThanOrEqual(2);
   });
-  it('stores no IP address and clears the counters of earlier days', async () => {
+  it('stores no IP address, and the same address gets another name the next day', async () => {
     await takeTurn(open, '203.0.113.7', new Date('2026-12-24T09:00:00Z'), MAX);
     await takeTurn(open, '203.0.113.7', at('09:00:00'), MAX);
     const slots = (await db.query<{ slot: string }>('SELECT slot FROM ai_usage')).map((r) => r.slot);
-    expect(slots).toHaveLength(4);
+    expect(slots).toHaveLength(8);
     expect(slots.join()).not.toContain('203.0.113.7');
-    expect(slots.every((s) => s.startsWith('2026-12-25'))).toBe(true);
+    const names = slots.map((s) => s.split('|')[1]).filter((s) => s !== 'app');
+    expect(new Set(names).size).toBe(2);
   });
   it('takes the caller from the proxy headers and the limits from the environment', () => {
     expect(callerIp(new Headers({ 'x-real-ip': '1.1.1.1', 'x-forwarded-for': '2.2.2.2' }))).toBe('1.1.1.1');

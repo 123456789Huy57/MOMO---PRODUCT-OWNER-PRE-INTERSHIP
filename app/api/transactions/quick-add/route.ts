@@ -2,9 +2,9 @@ import { CATEGORIES, CATEGORY_LABEL, MAX_AMOUNT, MAX_ITEMS, type Category } from
 import { fail } from '@/lib/api/errors';
 import { amount, idempotencyKey, isInt, isObject, readBody, text } from '@/lib/api/input';
 import { route } from '@/lib/api/route';
-import { background } from '@/lib/background';
+import { background, storeDay } from '@/lib/background';
 import { advanceClock } from '@/lib/clock';
-import { currentUserId, loadCtx, logEvent, persistDay, today, type LedgerTx } from '@/lib/data';
+import { logEvent, openForWrite, today, type LedgerTx } from '@/lib/data';
 import { itemId, saveOnce } from '@/lib/ledger';
 
 const count = (v: unknown) => (isInt(v) && v >= 0 && v <= 100 ? v : null);
@@ -26,20 +26,18 @@ export const POST = route('transactions/quick-add', async (req: Request) => {
       category: CATEGORIES.includes(it.category as Category) ? CATEGORY_LABEL[it.category as Category] : 'Khác',
     };
   });
-  const uid = await currentUserId();
-  const ctx = await loadCtx(uid);
+  const ctx = await openForWrite(req, items.length), { uid } = ctx;
   const rows: LedgerTx[] = items.map((it, i) => ({ ...it, id: itemId(uid, key, i), type: 'manual', source: 'manual', occurredAt: ctx.now.toISOString() }));
-  const { replayed } = await saveOnce(ctx, itemId(uid, key, 0).slice(0, -1), rows, [advanceClock(uid, ctx.now, 60_000)]);
+  const { ctx: after, replayed } = await saveOnce(ctx, itemId(uid, key, 0).slice(0, -1), rows, [advanceClock(uid, ctx.now, 60_000)]);
   const total = items.reduce((s, it) => s + it.amount, 0);
   if (!replayed) {
+    storeDay(after);
     background('quick_add_event', () => (body.flow === 'sentence'
-      ? logEvent(uid, 'allowance_ai_confirmed', {
+      ? logEvent(ctx, 'allowance_ai_confirmed', {
         items: items.length, total, proposed: count(body.proposed), edited: count(body.edited) ?? 0, removed: count(body.removed) ?? 0,
-        source: body.source === 'gemini' || body.source === 'rules' ? body.source : null, demo_date: ctx.today,
+        source: body.source === 'gemini' || body.source === 'rules' ? body.source : null,
       })
-      : logEvent(uid, 'allowance_quick_add', { amount: total, method: body.method === 'bank' ? 'bank' : 'cash', demo_date: ctx.today })));
+      : logEvent(ctx, 'allowance_quick_add', { amount: total, method: body.method === 'bank' ? 'bank' : 'cash' })));
   }
-  const after = await loadCtx(uid);
-  await persistDay(after);
   return { ...today(after), ids: rows.map((r) => r.id), total, replayed };
 });

@@ -18,6 +18,29 @@ Viết ngày 25/12/2026, có AI hỗ trợ.
 
 Tiền là `BIGINT`, đơn vị đồng. Thời điểm là `TIMESTAMPTZ`. Ngày mới bắt đầu lúc 0 giờ Việt Nam, tính ở `lib/engine/time.ts`.
 
+## Dữ liệu của từng người xem
+
+Ba persona (Trang, Khoa, Hạnh) nằm trong `lib/personas.ts`. Database chỉ lưu phần người xem thêm vào.
+
+- Chưa thao tác gì: trả lời thẳng từ code, không gửi câu nào tới database.
+- Lần ghi đầu tiên: trình duyệt nhận một số ngẫu nhiên (`sid`), database có thêm một dòng `users` tên `<persona>~<mã băm của sid>`, các hóa đơn và kế hoạch của persona đó. Giao dịch chỉ gồm các khoản người xem tự thêm.
+- Đặt lại: trình duyệt bỏ `sid` cũ. Không gửi câu nào tới database, dòng cũ nằm yên.
+- Bộ dữ liệu bị mất, ví dụ do bản deploy cũ đặt lại: người xem bắt đầu lại từ đầu, không gặp lỗi.
+- Giới hạn: 500 giao dịch mỗi bộ, 100 bộ mới mỗi địa chỉ IP mỗi ngày (`DEMO_NEW_SETS_PER_DAY`). Quá giới hạn thì vẫn xem được.
+
+Trong `app`, `components` và `lib` không có câu DELETE nào, có test giữ điều này. Đổi lại, dòng cũ không tự mất. Đo ba bộ đã thử đủ các thao tác ghi: khoảng 1,7 KB mỗi bộ ở ba bảng `users`, `recurring_bills` và `transactions`, chưa tính chỉ mục và event.
+
+## Mã của một giao dịch
+
+Khóa chính chặn việc ghi trùng, nên mã được đặt theo khóa mà trình duyệt giữ cho mỗi lần bấm.
+
+| Mã | Là gì |
+|---|---|
+| `<người>:p:<khóa>` | Một lần thanh toán |
+| `<người>:m:<khóa>:<số thứ tự>` | Một khoản trong một lần ghi nhanh. Cả danh sách nằm trong một câu INSERT |
+| `<người>:r:<mã gốc>` | Dòng đảo khi hoàn tác. Dòng gốc giữ nguyên, dòng đảo là tiền hoàn cùng thời điểm (BR02) |
+| `<người>:o:<mã gốc>` | Đánh dấu "không phải chi tiêu" trên một khoản có sẵn của persona |
+
 ## Lúc khởi động
 
 `lib/db/setup.ts` hỏi một câu SELECT xem các bảng trong `lib/db/schema.sql` đã đủ chưa.

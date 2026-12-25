@@ -36,6 +36,14 @@ export function callerIp(headers: Headers): string {
   return headers.get('x-real-ip')?.trim() || headers.get('x-forwarded-for')?.split(',')[0].trim() || 'local';
 }
 
+/** New sets of demo data that one address may start in a day. A class or an office shares one address. */
+export async function takeSet(open: () => Promise<Db>, ip: string, now = new Date(), max = env('DEMO_NEW_SETS_PER_DAY', 100)): Promise<boolean> {
+  const day = now.toISOString().slice(0, 10);
+  const [r] = await (await open()).query<{ used: number }>(
+    'INSERT INTO ai_usage (slot, used) VALUES ($1, 1) ON CONFLICT (slot) DO UPDATE SET used = ai_usage.used + 1 RETURNING used', [`${day}|set|${await callerKey(ip, day)}`]);
+  return Number(r.used) <= max;
+}
+
 /** Takes one turn. Returns null when Gemini may be called, or the reason it may not. */
 export async function takeTurn(open: () => Promise<Db>, ip: string, now = new Date(), max = limits()): Promise<LimitReason | null> {
   try {
@@ -59,7 +67,6 @@ export async function takeTurn(open: () => Promise<Db>, ip: string, now = new Da
       `INSERT INTO ai_usage (slot) VALUES ($1),($2),($3),($4)
        ON CONFLICT (slot) DO UPDATE SET used = ai_usage.used + 1 RETURNING slot, used`, keys);
     const after = new Map(taken.map((r) => [r.slot, Number(r.used)]));
-    if (!used.has(keys[3])) await db.query('DELETE FROM ai_usage WHERE slot < $1', [day]); // first call of the day clears old counters
     return slots.find((s) => (after.get(s.key) ?? 0) > s.max)?.reason ?? null;
   } catch {
     return 'limit_unavailable'; // without a count the key is unprotected, so read with rules

@@ -1,16 +1,16 @@
-import { currentUserId, loadCtx, logEvent } from '@/lib/data';
-import { daysLeft, isEligible, spendingEffect, suggestBudget, vnDate, PRESET_BUDGETS } from '@/lib/engine';
 import { route } from '@/lib/api/route';
+import { background } from '@/lib/background';
+import { loadCtx, logEvent } from '@/lib/data';
+import { daysLeft, isEligible, spendingEffect, suggestBudget, vnDate, PRESET_BUDGETS } from '@/lib/engine';
 export const dynamic = 'force-dynamic';
 
 export const GET = route('setup/suggestion', async () => {
-  const uid = await currentUserId();
-  const ctx = await loadCtx(uid);
+  const ctx = await loadCtx();
   const month = ctx.today.slice(0, 7);
   const before = ctx.txs.filter((t) => vnDate(t.occurredAt) < ctx.today && vnDate(t.occurredAt).slice(0, 7) === month);
   const paidBills = new Set(before.filter((t) => t.billId).map((t) => t.billId));
   const suggested = suggestBudget(ctx.txs, ctx.today);
-  await logEvent(uid, 'allowance_setup_viewed', { suggested, entry: 'card', demo_date: ctx.today });
+  background('setup_viewed_event', () => logEvent(ctx, 'allowance_setup_viewed', { suggested, entry: 'card' }));
   return {
     month,
     suggested, // FR01; null means FR02 presets

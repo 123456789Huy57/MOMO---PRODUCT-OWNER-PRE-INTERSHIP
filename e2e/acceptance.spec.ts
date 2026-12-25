@@ -1,16 +1,11 @@
-import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
-// Each test starts from the seeded data: demo date 11/11/2026 08:00, personas Trang, Khoa, Hạnh.
-async function reset(request: APIRequestContext) {
-  expect((await request.post('/api/demo/clock', { data: { action: 'reset' } })).ok()).toBeTruthy();
-}
+// Each test opens a new browser, so it starts from the first state: demo date 11/11/2026 08:00, personas Trang, Khoa, Hạnh.
 async function as(page: Page, persona: 'trang' | 'khoa' | 'hanh') {
   await page.context().addCookies([{ name: 'uid', value: persona, url: test.info().project.use.baseURL! }]);
 }
 const money = (n: number) => n.toLocaleString('vi-VN') + 'đ';
 async function state(page: Page) { return (await page.request.get('/api/state')).json(); }
-
-test.beforeEach(async ({ request }) => { await reset(request); });
 
 test('US01 suggested budget, editable', async ({ page }) => {
   await as(page, 'khoa');
@@ -172,6 +167,7 @@ test('Settings remember a notification that was turned off', async ({ page }) =>
 
 test('Try a purchase: shows today and the days after, saves nothing', async ({ page }) => {
   await as(page, 'trang');
+  await page.request.patch('/api/plan', { data: { goodnewsOptOut: false } }); // a visitor with stored data can list their own events
   await page.goto('/');
   await page.getByRole('link', { name: /Thử trước một khoản/ }).click();
   const result = page.getByRole('region', { name: 'Kết quả thử' });
@@ -242,4 +238,20 @@ test('Quick add can be undone from the message and from the list', async ({ page
   await page.getByRole('button', { name: 'Hoàn tác gửi xe (tiền mặt)' }).click();
   await expect(page.getByText('Đã hoàn tác', { exact: true })).toBeVisible();
   expect((await state(page)).card.remaining).toBe(40_000);
+});
+
+test('Two visitors do not see each other; starting over gives the first state again', async ({ browser }) => {
+  const open = async () => { const c = await browser.newContext({ baseURL: test.info().project.use.baseURL }); return c.newPage(); };
+  const a = await open(), b = await open();
+  await as(a, 'trang'); await as(b, 'trang');
+  await a.goto('/pay');
+  await a.getByRole('button', { name: 'Xác nhận thanh toán' }).click();
+  await expect(a.getByText('Thanh toán thành công')).toBeVisible();
+  await b.goto('/');
+  await expect(b.getByText(money(90_000)).first()).toBeVisible();
+  await a.goto('/');
+  await expect(a.getByText(money(45_000)).first()).toBeVisible();
+  await a.getByRole('button', { name: 'Mở công cụ demo' }).click();
+  await a.getByRole('button', { name: 'Đặt lại dữ liệu của tôi' }).click();
+  await expect(a.getByText(money(90_000)).first()).toBeVisible();
 });

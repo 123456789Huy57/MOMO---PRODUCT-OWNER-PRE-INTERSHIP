@@ -14,5 +14,5 @@ export default defineConfig({
     viewport: { width: 390, height: 844 },
     launchOptions: process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: 'chrome' },
   },
-  webServer: { command: `npx next start -p ${PORT}`, url: `http://localhost:${PORT}/api/health`, reuseExistingServer: true, timeout: 120_000 },
+  webServer: { command: `npx next start -p ${PORT}`, url: `http://localhost:${PORT}/api/health`, reuseExistingServer: true, env: { DEMO_NEW_SETS_PER_DAY: '100000' }, timeout: 120_000 },
 });

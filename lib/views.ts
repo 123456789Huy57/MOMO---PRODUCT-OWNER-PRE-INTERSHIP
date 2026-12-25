@@ -5,6 +5,7 @@ import {
   tomorrowEstimate, unpaidBills, vnDate, weekday, RANGE_MIDPOINT,
 } from './engine';
 import { reversedBy } from './ledger';
+import type { Visitor } from './visitor';
 
 export function overview(ctx: Ctx) {
   const t = today(ctx);
@@ -31,7 +32,7 @@ export function overview(ctx: Ctx) {
   const hour = Number(new Date(ctx.now.getTime() + 7 * 3600000).toISOString().slice(11, 13));
   const answeredToday = ctx.estimates.some((e) => e.answeredOn === ctx.today);
   return {
-    user: { id: ctx.user.id, name: ctx.user.display_name, note: ctx.user.persona_note },
+    user: { id: ctx.visitor.persona, name: ctx.name, note: ctx.note },
     now: ctx.now.toISOString(),
     todayDate: ctx.today,
     card: {
@@ -39,13 +40,14 @@ export function overview(ctx: Ctx) {
       tomorrow: t.state === 'usedup' ? tomorrowEstimate(ctx.plan, ctx.txs, ctx.estimates, ctx.today) : null,
       reviewOffer: !!ctx.plan && t.state !== 'exhausted' && offerBudgetReview(monthHistory(ctx.plan, ctx.txs, ctx.estimates, ctx.today), ctx.today, lastPlanChange(ctx.plan)),
     },
-    notify: { goodNews: !ctx.user.goodnews_opt_out, sunday: !ctx.user.sunday_opt_out },
+    notify: { goodNews: !ctx.goodnewsOptOut, sunday: !ctx.sundayOptOut },
     eligible: isEligible(ctx.txs, ctx.today),
     month: ctx.plan ? { budget: ctx.plan.budget, goal: ctx.plan.goal, spent: spentMonth } : null,
     upcoming: upcoming.map((b) => ({ name: b.name, dueDay: b.dueDay, amount: b.amount })),
     week,
     recent,
-    sundayPrompt: !!ctx.plan && isSunday && hour >= 19 && !answeredToday && !ctx.user.sunday_opt_out,
+    sundayPrompt: !!ctx.plan && isSunday && hour >= 19 && !answeredToday && !ctx.sundayOptOut,
+    goodNews: ctx.goodNews.find((n) => n.date === ctx.today)?.saved ?? null,
   };
 }
 
@@ -71,11 +73,12 @@ export function explainView(ctx: Ctx) {
   };
 }
 
-export async function funnel() {
+/** Totals of every visitor, and the latest events of this one only. */
+export async function funnel(who: Visitor) {
   const d = await db();
   const rows = await d.query<{ name: string; users: number; events: number }>(
     'SELECT name, count(DISTINCT user_id)::int AS users, count(*)::int AS events FROM events GROUP BY name ORDER BY name');
-  const recent = await d.query<{ user_id: string; name: string; props: unknown; at: string }>(
-    'SELECT user_id, name, props, at FROM events ORDER BY id DESC LIMIT 30');
+  const recent = who.uid ? await d.query<{ name: string; props: unknown; at: string }>(
+    'SELECT name, props, at FROM events WHERE user_id = $1 ORDER BY id DESC LIMIT 30', [who.uid]) : [];
   return { rows, recent };
 }

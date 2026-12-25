@@ -39,7 +39,7 @@ export default function DemoBar() {
           <section role="dialog" aria-label="Công cụ demo" className="sheet relative flex flex-col gap-4 rounded-t-l bg-white px-4 pb-6 pt-4">
             <div>
               <h2 className="text-header font-bold">Công cụ demo</h2>
-              <p className="text-desc text-hint">Chỉ dùng khi trình bày. Dữ liệu là giả lập.</p>
+              <p className="text-desc text-hint">Chỉ dùng khi trình bày. Dữ liệu là giả lập, thao tác của bạn không ảnh hưởng người xem khác.</p>
               {info && <p className="mt-1 text-body">Đang xem: <strong>{info.user.name}</strong>, {when}</p>}
             </div>
             <fieldset className="flex flex-col gap-2">
@@ -58,7 +58,7 @@ export default function DemoBar() {
               <Link href="/pay" onClick={() => setOpen(false)} className="flex h-12 items-center justify-center rounded-s border border-line text-header-s font-semibold">Thanh toán thử</Link>
               <Link href="/admin/funnel" onClick={() => setOpen(false)} className="flex h-12 items-center justify-center rounded-s border border-line text-header-s font-semibold">Xem event</Link>
             </div>
-            <button type="button" disabled={busy} onClick={() => act({ action: 'reset' })} className="h-12 rounded-s text-header-s font-semibold text-hint underline underline-offset-4">Đặt lại toàn bộ dữ liệu demo</button>
+            <button type="button" disabled={busy} onClick={() => act({ action: 'reset' })} className="h-12 rounded-s text-header-s font-semibold text-hint underline underline-offset-4">Đặt lại dữ liệu của tôi</button>
           </section>
         </div>
       )}

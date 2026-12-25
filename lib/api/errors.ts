@@ -19,6 +19,8 @@ export const ERRORS = {
   too_late: [409, 'Chỉ hoàn tác được khoản ghi trong hôm nay'],
   bad_key: [400, 'Mã gửi lại không đúng dạng'],
   key_reused: [422, 'Mã gửi lại này đã dùng cho một khoản khác'],
+  too_many_sets: [429, 'Mạng của bạn đã mở quá nhiều bộ dữ liệu thử hôm nay. Bạn vẫn xem được, mai thử lại nhé.'],
+  set_full: [429, 'Bộ dữ liệu thử này đã đầy. Bạn đặt lại dữ liệu demo rồi thử tiếp nhé.'],
   demo_off: [403, 'Công cụ demo đang tắt'],
   unauthorized: [401, 'Không có quyền gọi địa chỉ này'],
   db_down: [503, 'Database chưa trả lời'],
