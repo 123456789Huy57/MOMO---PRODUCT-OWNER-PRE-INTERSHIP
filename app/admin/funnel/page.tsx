@@ -31,7 +31,7 @@ export default function FunnelPage() {
               <tbody>
                 {ORDER.map((n) => {
                   const r = f.rows.find((x) => x.name === n);
-                  return <tr key={n} className="border-b border-line last:border-0"><td className="py-2 font-mono text-[11px]">{n}</td><td className="num py-2 text-right">{r?.users ?? 0}</td><td className="num py-2 text-right">{r?.events ?? 0}</td></tr>;
+                  return <tr key={n} className="border-b border-line last:border-0"><td className="py-2 font-mono text-desc-xs">{n}</td><td className="num py-2 text-right">{r?.users ?? 0}</td><td className="num py-2 text-right">{r?.events ?? 0}</td></tr>;
                 })}
               </tbody>
             </table>
@@ -41,7 +41,7 @@ export default function FunnelPage() {
             {f.recent.length === 0 && <p className="text-body text-hint">Chưa có. Bạn thử thanh toán một khoản rồi quay lại đây.</p>}
             {f.recent.map((e, i) => (
               <div key={i} className="border-b border-line py-1.5 text-desc last:border-0">
-                <span className="font-mono text-[11px]">{e.name}</span>
+                <span className="font-mono text-desc-xs">{e.name}</span>
                 <div className="truncate text-hint">{JSON.stringify(e.props)}</div>
               </div>
             ))}

@@ -89,7 +89,7 @@ export default function Setup() {
               <h2 className="py-1.5 text-header font-bold">Hóa đơn tháng này, giữ sẵn tiền</h2>
               {s.bills.map((b) => (
                 <label key={b.id} className="flex min-h-12 items-center gap-3 border-t border-line">
-                  <input type="checkbox" checked={!!kept[b.id]} disabled={s.billsLocked} onChange={() => setKept({ ...kept, [b.id]: !kept[b.id] })} className="h-5 w-5 accent-primary" />
+                  <input type="checkbox" checked={!!kept[b.id]} disabled={s.billsLocked} onChange={() => setKept({ ...kept, [b.id]: !kept[b.id] })} className="h-6 w-6 accent-primary" />
                   <span className="flex flex-1 flex-col">
                     <span className="text-header-s font-semibold">{b.payee}</span>
                     <span className="text-desc text-hint">Ngày {b.dueDay}{b.paid ? ', đã trả tháng này' : ''}</span>
@@ -109,7 +109,7 @@ export default function Setup() {
           <div className="mt-auto flex flex-col gap-2.5 pt-2">
             {err && <ErrorNote message={err} />}
             <p className="text-desc text-hint">Khi bấm Bắt đầu, bạn đồng ý cho MoMo dùng lịch sử giao dịch để tính số tiền này. Bạn tắt được bất cứ lúc nào trong Cài đặt.</p>
-            <PrimaryButton onClick={start} disabled={busy || !!goalError || budget <= 0}>{busy ? 'Đang lưu...' : 'Bắt đầu'}</PrimaryButton>
+            <PrimaryButton net onClick={start} disabled={busy || !!goalError || budget <= 0}>{busy ? 'Đang lưu...' : 'Bắt đầu'}</PrimaryButton>
           </div>
         </div>
       )}

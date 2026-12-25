@@ -67,12 +67,12 @@ export default function Settings() {
                 <span className="text-header-s font-semibold">{t.label}</span>
                 <span className="text-desc text-hint">{t.hint}</span>
               </span>
-              <input type="checkbox" role="switch" checked={t.on} onChange={t.flip} className="h-5 w-5 accent-primary" />
+              <input type="checkbox" role="switch" checked={t.on} onChange={t.flip} className="h-6 w-6 accent-primary" />
             </label>
           ))}
         </Section>
         {err && <ErrorNote message={err} />}
-        <PrimaryButton onClick={() => save()}>Lưu thay đổi</PrimaryButton>
+        <PrimaryButton net onClick={() => save()}>Lưu thay đổi</PrimaryButton>
         <button type="button" onClick={() => save({ off: true })} className="h-12 text-header-s font-semibold text-hint underline underline-offset-4">
           Tắt tiền tiêu hôm nay và ngừng dùng dữ liệu
         </button>

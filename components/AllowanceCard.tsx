@@ -23,10 +23,10 @@ const WAVES = waves();
 
 const THEME: Record<CardState, { box: string; line: string; chip: string; track: string; bar: string; btn: string }> = {
   normal: { box: 'text-white', line: 'rgba(255,255,255,0.14)', chip: 'bg-white/20', track: 'bg-white/30', bar: 'bg-white', btn: 'bg-white text-brand' },
-  low: { box: 'bg-tonal text-ink border border-[#FBD5EA]', line: 'rgba(235,47,150,0.12)', chip: 'bg-white', track: 'bg-ink/10', bar: 'bg-[#727272]', btn: 'bg-primary text-white' },
-  usedup: { box: 'bg-white text-ink border border-line', line: 'rgba(48,50,51,0.06)', chip: 'bg-page', track: 'bg-ink/10', bar: 'bg-[#727272]', btn: 'bg-primary text-white' },
-  exhausted: { box: 'bg-white text-ink border border-line', line: 'rgba(48,50,51,0.06)', chip: 'bg-page', track: 'bg-ink/10', bar: 'bg-[#727272]', btn: 'bg-primary text-white' },
-  notsetup: { box: 'bg-white text-ink border border-pinkline', line: 'rgba(235,47,150,0.08)', chip: 'bg-tonal', track: 'bg-ink/10', bar: 'bg-primary', btn: 'bg-primary text-white' },
+  low: { box: 'bg-tonal text-ink border border-[#FBD5EA]', line: 'rgba(235,47,150,0.12)', chip: 'bg-white', track: 'bg-ink/10', bar: 'bg-[#727272]', btn: 'bg-solid text-white' },
+  usedup: { box: 'bg-white text-ink border border-line', line: 'rgba(48,50,51,0.06)', chip: 'bg-page', track: 'bg-ink/10', bar: 'bg-[#727272]', btn: 'bg-solid text-white' },
+  exhausted: { box: 'bg-white text-ink border border-line', line: 'rgba(48,50,51,0.06)', chip: 'bg-page', track: 'bg-ink/10', bar: 'bg-[#727272]', btn: 'bg-solid text-white' },
+  notsetup: { box: 'bg-white text-ink border border-pinkline', line: 'rgba(235,47,150,0.08)', chip: 'bg-tonal', track: 'bg-ink/10', bar: 'bg-primary', btn: 'bg-solid text-white' },
 };
 
 export interface Carry { from: string; budget: number; goal: number; left: number }
@@ -108,7 +108,7 @@ export default function AllowanceCard({ data, who = '', trackView = true, carry 
           <div className="flex flex-col gap-2.5">
             <span className="font-display text-[20px] leading-7">Ngân sách tháng này đã dùng hết</span>
             <div className="flex flex-wrap gap-2">
-              <Link href="/settings" className="flex h-9 items-center rounded-s bg-primary px-3 text-header-s font-bold text-white">Điều chỉnh ngân sách</Link>
+              <Link href="/settings" className="flex h-9 items-center rounded-s bg-solid px-3 text-header-s font-bold text-white">Điều chỉnh ngân sách</Link>
               <Link href="/settings" className="flex h-9 items-center rounded-s border border-primary px-3 text-header-s font-bold text-pinkdeep">Giảm mục tiêu để dành</Link>
             </div>
           </div>
@@ -122,7 +122,7 @@ export default function AllowanceCard({ data, who = '', trackView = true, carry 
               {carry.left >= 0 ? `Tháng ${Number(carry.from.slice(5))} bạn còn dư ${vnd(carry.left)} sau khi trừ để dành và hóa đơn.` : `Tháng ${Number(carry.from.slice(5))} bạn tiêu quá ${vnd(-carry.left)}. Bạn có thể chỉnh lại mức cho sát hơn.`}
             </span>
             <div className="flex flex-wrap gap-2">
-              <button type="button" onClick={onCarry} disabled={carrying} className="press h-12 rounded-s bg-primary px-5 text-header font-bold text-white disabled:opacity-60">{carrying ? 'Đang lưu...' : 'Dùng lại'}</button>
+              <button type="button" onClick={onCarry} disabled={carrying} className="press h-12 rounded-s bg-solid px-5 text-header font-bold text-white disabled:opacity-60">{carrying ? 'Đang lưu...' : 'Dùng lại'}</button>
               <Link href="/setup" className="press flex h-12 items-center rounded-s border border-primary px-5 text-header font-bold text-pinkdeep">Chỉnh lại</Link>
             </div>
           </div>
@@ -132,7 +132,7 @@ export default function AllowanceCard({ data, who = '', trackView = true, carry 
           <div className="flex flex-col gap-2.5">
             <span className="font-display text-[20px] leading-7">Xem mỗi ngày bạn còn tiêu được bao nhiêu</span>
             <span className="text-body">Đặt ngân sách và mục tiêu để dành một lần, MoMo tính phần còn lại mỗi sáng.</span>
-            <Link href="/setup" className="flex h-12 items-center justify-center self-start rounded-s bg-primary px-5 text-header font-bold text-white">Bắt đầu thiết lập</Link>
+            <Link href="/setup" className="flex h-12 items-center justify-center self-start rounded-s bg-solid px-5 text-header font-bold text-white">Bắt đầu thiết lập</Link>
           </div>
         )}
 

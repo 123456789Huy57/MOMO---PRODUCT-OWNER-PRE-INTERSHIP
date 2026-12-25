@@ -1,7 +1,7 @@
 'use client';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { CloseIcon, ErrorNote, PrimaryButton, Sheet, Unsure, useClosing } from '@/components/ui';
+import { CloseIcon, ErrorNote, PrimaryButton, Sheet, Unsure, arrows, useClosing } from '@/components/ui';
 import { api } from '@/lib/client';
 import { vnd } from '@/lib/engine';
 import { setFlash } from '@/lib/flash';
@@ -28,7 +28,7 @@ export default function QuickAdd() {
     setFlash({ text: `Đã thêm ${r.ids.length} khoản, ${vnd(r.total)}`, undo: r.ids });
     close();
   });
-  useEffect(() => { api<State>('/api/state').then(setS); }, []);
+  useEffect(() => { api<State>('/api/state').then(setS).catch(() => {}); }, []); // only a preview: the form works without it
 
   // Sentence flow
   const [text, setText] = useState('');
@@ -60,8 +60,9 @@ export default function QuickAdd() {
 
   const transfers = s?.recent.filter((t) => t.type === 'transfer_out') ?? [];
   async function mark(id: string, counted: boolean) {
-    await api(`/api/transactions/${id}`, { method: 'PATCH', json: { notSpending: counted } });
-    setS(await api<State>('/api/state'));
+    setErr('');
+    try { await api(`/api/transactions/${encodeURIComponent(id)}`, { method: 'PATCH', json: { notSpending: counted } }); setS(await api<State>('/api/state')); }
+    catch (e) { setErr((e as Error).message); }
   }
   const pending = tab === 'sentence' ? rows.reduce((t, r) => t + r.amount, 0) : amount;
 
@@ -75,10 +76,10 @@ export default function QuickAdd() {
       {unsure ? (
         <Unsure busy={busy} onCheck={again} lines={'items' in unsure.body ? unsure.body.items.map((i) => ({ name: i.label, amount: vnd(i.amount) })) : [{ name: METHOD[unsure.body.method], amount: vnd(unsure.body.amount) }]} />
       ) : (<>
-      <div role="tablist" className="relative flex rounded-m bg-page p-1">
+      <div role="tablist" aria-label="Cách nhập" onKeyDown={arrows(['sentence', 'amount'] as const, tab, setTab)} className="relative flex rounded-m bg-page p-1">
         <span aria-hidden="true" className="slide absolute inset-y-1 left-1 w-[calc(50%-4px)] rounded-s bg-white shadow-light" style={{ transform: `translateX(${tab === 'sentence' ? 0 : 100}%)` }} />
         {([['sentence', 'Gõ nhanh'], ['amount', 'Nhập số tiền']] as const).map(([k, l]) => (
-          <button key={k} role="tab" type="button" aria-selected={tab === k} onClick={() => { setTab(k); setErr(''); setReadErr(''); }}
+          <button key={k} role="tab" type="button" aria-selected={tab === k} tabIndex={tab === k ? 0 : -1} onClick={() => { setTab(k); setErr(''); setReadErr(''); }}
             className={`relative h-9 flex-1 rounded-s text-header-s font-semibold ${tab === k ? 'text-pinkdeep' : 'text-hint'}`}>{l}</button>
         ))}
       </div>
@@ -163,9 +164,9 @@ export default function QuickAdd() {
           : <p className="num text-body text-ink2">Sau khi thêm, bạn tiêu quá phần hôm nay <strong>{vnd(pending - Math.max(0, s.card.remaining))}</strong>. Phần này sẽ được chia đều cho các ngày còn lại.</p>
       )}
       {(err || readErr) && <ErrorNote message={err || readErr} />}
-      {tab === 'amount' && <PrimaryButton onClick={() => send({ amount, method })} disabled={busy || amount <= 0}>{busy ? 'Đang thêm...' : 'Thêm khoản tiêu'}</PrimaryButton>}
+      {tab === 'amount' && <PrimaryButton net onClick={() => send({ amount, method })} disabled={busy || amount <= 0}>{busy ? 'Đang thêm...' : 'Thêm khoản tiêu'}</PrimaryButton>}
       {tab === 'sentence' && result && rows.length > 0 && (
-        <PrimaryButton onClick={confirm} disabled={busy || rows.some((r) => r.amount <= 0)}>
+        <PrimaryButton net onClick={confirm} disabled={busy || rows.some((r) => r.amount <= 0)}>
           {busy ? 'Đang thêm...' : `Thêm ${rows.length} khoản, ${vnd(pending)}`}
         </PrimaryButton>
       )}
@@ -180,7 +181,7 @@ export default function QuickAdd() {
                 <span className="num text-desc text-hint">{vnd(t.amount)}</span>
               </span>
               <button type="button" aria-pressed={!t.counted} onClick={() => mark(t.id, t.counted)}
-                className={`h-9 rounded-s border border-primary px-3 text-header-s font-semibold ${t.counted ? 'bg-white text-pinkdeep' : 'bg-primary text-white'}`}>
+                className={`h-9 rounded-s border border-primary px-3 text-header-s font-semibold ${t.counted ? 'bg-white text-pinkdeep' : 'bg-solid text-white'}`}>
                 {t.counted ? 'Không phải chi tiêu' : 'Đã bỏ khỏi chi tiêu'}
               </button>
             </div>

@@ -8,6 +8,7 @@ export default {
       colors: {
         brand: '#A50064', // pink_MoMo_Branding
         primary: '#EB2F96', // pink_03, theme primary
+        solid: '#D61F83', // NOT in the MoMo kit: primary darkened so white text on it reaches 4.8:1 (primary gives 3.9:1). Only for filled buttons
         pinkdeep: '#BC2678', // pink_01
         tonal: '#FDEAF4', // pink_09, background.tonal
         selected: '#FEF4FA', // pink_10
@@ -36,7 +37,7 @@ export default {
         'header-s': ['14px', '20px'],
         body: ['14px', '20px'],
         desc: ['12px', '18px'],
-        'desc-xs': ['10px', '14px'],
+        'desc-xs': ['12px', '16px'], // kit value is 10px, raised so no text is under 12px
       },
       borderRadius: { xs: '4px', s: '8px', m: '12px', l: '16px', xl: '24px' },
       boxShadow: { light: '2px 2px 10px rgba(48,50,51,0.07)' },

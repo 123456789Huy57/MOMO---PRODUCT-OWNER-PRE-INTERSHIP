@@ -2,6 +2,7 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { api } from '@/lib/client';
+import { CloseIcon, ErrorNote, Sheet } from './ui';
 
 const PERSONAS = [
   { id: 'trang', name: 'Trang', note: 'Đã thiết lập, dùng ví dụ của Part 2' },
@@ -13,15 +14,16 @@ const PERSONAS = [
 export default function DemoBar() {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
   const [info, setInfo] = useState<{ user: { id: string; name: string }; now: string } | null>(null);
 
-  async function load() {
-    setOpen(true);
-    setInfo(await api('/api/state'));
+  function load() {
+    setOpen(true); setErr('');
+    api<NonNullable<typeof info>>('/api/state').then(setInfo).catch((e) => setErr(e.message));
   }
   async function act(json: Record<string, unknown>, goto = '/') {
-    setBusy(true);
-    try { await api('/api/demo/clock', { method: 'POST', json }); window.location.assign(goto); } finally { setBusy(false); }
+    setBusy(true); setErr('');
+    try { await api('/api/demo/clock', { method: 'POST', json }); window.location.assign(goto); } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
   }
   const when = info ? new Date(info.now).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', weekday: 'long', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
 
@@ -34,11 +36,12 @@ export default function DemoBar() {
         </span>
       </button>
       {open && (
-        <div className="fixed inset-0 z-50 mx-auto flex max-w-[430px] flex-col justify-end overflow-hidden">
-          <button type="button" aria-label="Đóng" className="scrim absolute inset-0 bg-black/50" onClick={() => setOpen(false)} />
-          <section role="dialog" aria-label="Công cụ demo" className="sheet relative flex flex-col gap-4 rounded-t-l bg-white px-4 pb-6 pt-4">
+        <Sheet label="Công cụ demo" onClose={() => setOpen(false)}>
             <div>
-              <h2 className="text-header font-bold">Công cụ demo</h2>
+              <div className="flex items-center justify-between">
+                <h2 className="text-header font-bold">Công cụ demo</h2>
+                <button type="button" aria-label="Đóng" onClick={() => setOpen(false)} className="flex h-9 w-9 items-center justify-center"><CloseIcon /></button>
+              </div>
               <p className="text-desc text-hint">Chỉ dùng khi trình bày. Dữ liệu là giả lập, thao tác của bạn không ảnh hưởng người xem khác.</p>
               {info && <p className="mt-1 text-body">Đang xem: <strong>{info.user.name}</strong>, {when}</p>}
             </div>
@@ -60,8 +63,8 @@ export default function DemoBar() {
               <Link href="/admin/funnel" onClick={() => setOpen(false)} className="col-span-2 flex h-12 items-center justify-center rounded-s border border-line text-header-s font-semibold">Xem event</Link>
             </div>
             <button type="button" disabled={busy} onClick={() => act({ action: 'reset' })} className="h-12 rounded-s text-header-s font-semibold text-hint underline underline-offset-4">Đặt lại dữ liệu của tôi</button>
-          </section>
-        </div>
+            {err && <ErrorNote message={err} />}
+        </Sheet>
       )}
     </>
   );

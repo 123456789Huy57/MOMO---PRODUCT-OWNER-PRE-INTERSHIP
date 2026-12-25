@@ -59,7 +59,7 @@ export default function Overview() {
       <Header title="Quản lý chi tiêu" back={null} right={<PrototypeTag />} />
       <Tabs active="overview" />
       <div className="flex flex-col gap-3.5 p-4">
-        {err && <ErrorNote message={err} />}
+        {err && <ErrorNote message={err} onRetry={load} />}
         {!s && !err && <Spinner />}
         {s && (
           <>
@@ -86,7 +86,7 @@ export default function Overview() {
                   <span className="text-header-s font-semibold">Ước lượng chi ngoài MoMo tuần này</span>
                   <span className="text-desc text-hint">Một câu hỏi, chỉ cần ước lượng</span>
                 </span>
-                <span className="rounded-s bg-primary px-3 py-2 text-header-s font-bold text-white">Trả lời</span>
+                <span className="rounded-s bg-solid px-3 py-2 text-header-s font-bold text-white">Trả lời</span>
               </Link>
             )}
 
@@ -109,7 +109,7 @@ export default function Overview() {
               <Section label="Tuần này" className="px-3">
                 <div className="mb-2.5 flex items-baseline justify-between px-1">
                   <h2 className="text-header font-bold">Tuần này</h2>
-                  <Link href="/calendar" className="text-header-s font-semibold text-pinkdeep">Xem lịch tháng</Link>
+                  <Link href="/calendar" className="flex min-h-6 items-center text-header-s font-semibold text-pinkdeep">Xem lịch tháng</Link>
                 </div>
                 <div className="grid grid-cols-7 gap-1">
                   {s.week.map((d) => (
@@ -127,7 +127,7 @@ export default function Overview() {
               <Section label={`Tháng ${Number(s.todayDate.slice(5, 7))}`} className="flex flex-col gap-3">
                 <div className="flex items-baseline justify-between">
                   <h2 className="text-header font-bold">Tháng {Number(s.todayDate.slice(5, 7))}</h2>
-                  <Link href="/settings" className="text-header-s font-semibold text-pinkdeep">Cài đặt</Link>
+                  <Link href="/settings" className="flex min-h-6 items-center text-header-s font-semibold text-pinkdeep">Cài đặt</Link>
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   <div className="flex flex-col">

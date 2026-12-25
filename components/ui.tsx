@@ -2,6 +2,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useOnline } from '@/lib/online';
 
 export function BackIcon() {
   return (
@@ -56,12 +57,14 @@ export function Section({ label, className = '', children }: { label: string; cl
   );
 }
 
-export function PrimaryButton({ children, onClick, href, disabled, type = 'button', className = '' }: {
-  children: React.ReactNode; onClick?: () => void; href?: string; disabled?: boolean; type?: 'button' | 'submit'; className?: string;
+/** `net`: the button stores something, so without a network it waits and says so. */
+export function PrimaryButton({ children, onClick, href, disabled, type = 'button', className = '', net = false }: {
+  children: React.ReactNode; onClick?: () => void; href?: string; disabled?: boolean; type?: 'button' | 'submit'; className?: string; net?: boolean;
 }) {
-  const cls = `press flex h-12 w-full items-center justify-center rounded-s bg-primary px-4 text-header font-bold text-white disabled:bg-line2 ${className}`;
+  const waiting = !useOnline() && net;
+  const cls = `press flex h-12 w-full items-center justify-center rounded-s bg-solid px-4 text-header font-bold text-white disabled:bg-line2 disabled:text-ink2 ${className}`;
   if (href) return <Link href={href} className={cls}>{children}</Link>;
-  return <button type={type} onClick={onClick} disabled={disabled} className={cls}>{children}</button>;
+  return <button type={type} onClick={onClick} disabled={disabled || waiting} className={cls}>{waiting ? 'Chờ có mạng' : children}</button>;
 }
 
 export function SecondaryButton({ children, onClick, href, className = '' }: { children: React.ReactNode; onClick?: () => void; href?: string; className?: string }) {
@@ -73,7 +76,7 @@ export function SecondaryButton({ children, onClick, href, className = '' }: { c
 export function Chip({ on, onClick, children, className = '' }: { on: boolean; onClick: () => void; children: React.ReactNode; className?: string }) {
   return (
     <button type="button" aria-pressed={on} onClick={onClick}
-      className={`press min-h-10 rounded-full border px-3.5 text-header-s font-semibold ${on ? 'border-primary bg-primary text-white' : 'border-line2 bg-white text-ink'} ${className}`}>
+      className={`press min-h-10 rounded-full border px-3.5 text-header-s font-semibold ${on ? 'border-primary bg-solid text-white' : 'border-line2 bg-white text-ink'} ${className}`}>
       {children}
     </button>
   );
@@ -95,17 +98,29 @@ export function useClosing(done: () => void) {
 /** Bottom sheet over a 50% black scrim (momo-kits BottomSheet). */
 export function Sheet({ label, onClose, closing = false, children }: { label: string; onClose: () => void; closing?: boolean; children: React.ReactNode }) {
   const box = useRef<HTMLElement>(null);
-  useEffect(() => { box.current?.focus({ preventScroll: true }); }, []); // the screen reader starts at the sheet, not behind it
+  useEffect(() => { // the screen reader starts at the sheet, not behind it, and goes back to where it was
+    const from = document.activeElement as HTMLElement | null;
+    box.current?.focus({ preventScroll: true });
+    return () => { if (from?.isConnected && from !== document.body) from.focus({ preventScroll: true }); };
+  }, []);
   const close = useRef(onClose);
   close.current = onClose;
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') close.current(); };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') { close.current(); return; }
+      if (e.key !== 'Tab' || !box.current) return;
+      const all = [...box.current.querySelectorAll<HTMLElement>('a[href],button,input,select,textarea,[tabindex="0"]')].filter((x) => !x.matches(':disabled') && x.offsetParent !== null);
+      const at = all.indexOf(document.activeElement as HTMLElement), next = at + (e.shiftKey ? -1 : 1);
+      if (at >= 0 && next >= 0 && next < all.length) return; // the browser moves it
+      e.preventDefault();
+      (e.shiftKey ? all.at(-1) : all[0])?.focus();
+    };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []);
   return (
     <div className={`fixed inset-0 z-40 mx-auto flex max-w-[430px] flex-col justify-end overflow-hidden ${closing ? 'closing' : ''}`}>
-      <button type="button" aria-label="Đóng" onClick={onClose} className="scrim absolute inset-0 bg-black/50" />
+      <button type="button" aria-label="Đóng" tabIndex={-1} onClick={onClose} className="scrim absolute inset-0 bg-black/50" />
       <section ref={box} tabIndex={-1} role="dialog" aria-modal="true" aria-label={label} className="sheet relative outline-none flex max-h-[90dvh] flex-col gap-3.5 overflow-y-auto rounded-t-l bg-white px-4 pb-6 pt-2">
         <span aria-hidden="true" className="mx-auto h-1 w-10 rounded-s bg-line2" />
         {children}
@@ -127,11 +142,28 @@ export function Unsure({ lines, busy, onCheck }: { lines: { name: string; amount
         {lines.map((l, i) => <li key={i} className="flex justify-between gap-3"><span>{l.name}</span><span className="num shrink-0 font-semibold">{l.amount}</span></li>)}
       </ul>
       <p className="text-body text-ink2">Máy chủ chưa kịp trả lời. Bấm Kiểm tra lại, khoản này chỉ được ghi một lần.</p>
-      <PrimaryButton onClick={onCheck} disabled={busy}>{busy ? 'Đang kiểm tra...' : 'Kiểm tra lại'}</PrimaryButton>
+      <PrimaryButton net onClick={onCheck} disabled={busy}>{busy ? 'Đang kiểm tra...' : 'Kiểm tra lại'}</PrimaryButton>
     </section>
   );
 }
 
-export function ErrorNote({ message }: { message: string }) {
-  return <p role="alert" className="rounded-s bg-[#FEE8EA] px-3 py-2 text-body text-[#C41B24]">{message}</p>;
+export function ErrorNote({ message, onRetry }: { message: string; onRetry?: () => void }) {
+  return (
+    <p role="alert" className="flex items-center justify-between gap-3 rounded-s bg-[#FEE8EA] px-3 py-2 text-body text-[#C41B24]">
+      {message}
+      {onRetry && <button type="button" onClick={onRetry} className="min-h-6 shrink-0 font-semibold underline underline-offset-4">Thử lại</button>}
+    </p>
+  );
+}
+
+/** Arrow keys inside a group of tabs or radio buttons: the next one gets the focus and is chosen. */
+export function arrows<T>(ids: readonly T[], at: T, choose: (id: T) => void) {
+  return (e: React.KeyboardEvent<HTMLElement>) => {
+    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+    if (!step) return;
+    e.preventDefault();
+    const i = (ids.indexOf(at) + step + ids.length) % ids.length;
+    choose(ids[i]);
+    e.currentTarget.querySelectorAll<HTMLElement>('[role=tab],[role=radio]')[i]?.focus();
+  };
 }

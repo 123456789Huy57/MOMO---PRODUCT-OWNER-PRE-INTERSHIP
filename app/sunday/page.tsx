@@ -1,7 +1,7 @@
 'use client';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { ErrorNote, PrimaryButton, SecondaryButton, Sheet, useClosing } from '@/components/ui';
+import { ErrorNote, PrimaryButton, SecondaryButton, Sheet, arrows, useClosing } from '@/components/ui';
 import { api } from '@/lib/client';
 import { RANGE_MIDPOINT, floor1000, vnd, type EstimateRange } from '@/lib/engine';
 
@@ -29,9 +29,9 @@ export default function Sunday() {
         <h1 className="font-display text-[20px] leading-7">Tuần này bạn tiêu ngoài MoMo khoảng bao nhiêu?</h1>
         <p className="text-body text-hint">Chỉ cần ước lượng. Tiền mặt, chuyển khoản ngân hàng, thẻ.</p>
       </div>
-      <div role="radiogroup" aria-label="Khoảng tiền" className="flex flex-col gap-2">
+      <div role="radiogroup" aria-label="Khoảng tiền" onKeyDown={arrows(OPTIONS.map((o) => o.id), pick, setPick)} className="flex flex-col gap-2">
         {OPTIONS.map((o) => (
-          <button key={o.id} type="button" role="radio" aria-checked={pick === o.id} onClick={() => setPick(o.id)}
+          <button key={o.id} type="button" role="radio" aria-checked={pick === o.id} tabIndex={pick === o.id ? 0 : -1} onClick={() => setPick(o.id)}
             className={`flex min-h-[52px] items-center justify-between rounded-m border px-4 text-left ${pick === o.id ? 'border-primary bg-selected' : 'border-line2'}`}>
             <span className="text-header font-semibold">{o.label}</span>
             <span className={`flex h-5 w-5 items-center justify-center rounded-full border-2 ${pick === o.id ? 'border-primary' : 'border-[#B9B9B9]'}`}>
@@ -47,7 +47,7 @@ export default function Sunday() {
       {err && <ErrorNote message={err} />}
       <div className="flex gap-2.5">
         <SecondaryButton onClick={() => save(true)}>Bỏ qua tuần này</SecondaryButton>
-        <PrimaryButton onClick={() => save(false)}>Lưu</PrimaryButton>
+        <PrimaryButton net onClick={() => save(false)}>Lưu</PrimaryButton>
       </div>
     </Sheet>
   );
