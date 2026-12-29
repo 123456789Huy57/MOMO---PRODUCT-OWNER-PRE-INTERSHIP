@@ -22,6 +22,9 @@ export const limits = (): Limits => ({
   appDay: env('AI_LIMIT_APP_DAY', 400),
 });
 
+/** Whether a sentence may be sent to Google at all. The quick-add screen tells the user. */
+export const geminiOn = () => !!process.env.GEMINI_API_KEY && limits().appDay > 0 && limits().appMinute > 0;
+
 export type LimitReason = 'limit_caller' | 'limit_app' | 'limit_unavailable';
 
 /** Counter key for a caller: a hash that changes every day, so no IP address is stored. */

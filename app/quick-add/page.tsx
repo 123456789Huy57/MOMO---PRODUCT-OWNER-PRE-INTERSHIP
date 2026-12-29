@@ -10,7 +10,7 @@ import { useIntent } from '@/lib/intent';
 import { CATEGORIES, CATEGORY_LABEL, type Category, type ParsedItem, type ParseResult } from '@/lib/ai/types';
 
 type Bill = PlannedBill & { found: { id: string; merchant: string; amount: number; at: string }[] };
-interface State { card: { remaining: number; cover: number; state: string }; upcoming: Bill[]; recent: { id: string; merchant: string; amount: number; type: string; at: string; counted: boolean }[] }
+interface State { card: { remaining: number; cover: number; state: string }; upcoming: Bill[]; ai: boolean; recent: { id: string; merchant: string; amount: number; type: string; at: string; counted: boolean }[] }
 type Row = ParsedItem & { key: number; edited: boolean; bill: BillAnswer };
 type Sent = Pick<ParsedItem, 'label' | 'amount' | 'method'> & { category?: Category; billId?: string; paidInFull?: boolean };
 type Body = { items: Sent[]; flow?: 'sentence'; source?: string; proposed?: number; edited?: number; removed?: number } | { amount: number; method: 'cash' | 'bank'; billId?: string; paidInFull?: boolean };
@@ -139,6 +139,10 @@ export default function QuickAdd() {
               placeholder="phở 50, gửi xe 5k, chợ 120 nghìn"
               className="resize-none rounded-m border border-line2 p-3 text-body text-ink focus:border-primary focus:outline-none" />
           </label>
+          {/* Until the server has said that Gemini is off, assume the sentence leaves the app. */}
+          <p className="text-desc text-hint">{s?.ai === false
+            ? 'Câu này được đọc theo từ khóa ngay trong ứng dụng, không gửi cho bên khác.'
+            : 'Khi bấm Đọc giúp tôi, câu này được gửi tới Google (Gemini) để tách khoản. Đừng ghi tên người, số thẻ hay số điện thoại. Không muốn gửi thì dùng Nhập số tiền.'}</p>
           {!result && (
             <button type="button" onClick={read} disabled={reading || !text.trim()}
               className="h-12 rounded-m border border-primary font-semibold text-pinkdeep disabled:opacity-40">

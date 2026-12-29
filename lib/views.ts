@@ -1,3 +1,4 @@
+import { geminiOn } from './ai/limit';
 import type { Ctx } from './data';
 import { db, today } from './data';
 import {
@@ -42,6 +43,7 @@ export function overview(ctx: Ctx) {
     },
     notify: { goodNews: !ctx.goodnewsOptOut, sunday: !ctx.sundayOptOut },
     carry: carryOver(ctx),
+    ai: geminiOn(),
     eligible: isEligible(ctx.txs, ctx.today),
     month: ctx.plan ? { budget: ctx.plan.budget, goal: ctx.plan.goal, spent: spentMonth + t.estimated, estimated: t.estimated } : null,
     upcoming: upcoming.map((b) => ({

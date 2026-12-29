@@ -1,5 +1,5 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { callerIp, limits, takeTurn, type Limits } from '../../lib/ai/limit';
+import { callerIp, geminiOn, limits, takeTurn, type Limits } from '../../lib/ai/limit';
 import { parseSpending } from '../../lib/ai/parse';
 import { getDb, type Db } from '../../lib/db/client';
 
@@ -64,5 +64,14 @@ describe('out of turns: the rules read the sentence, Gemini is not called', () =
   });
   it('a database error counts as out of turns', async () => {
     expect(await takeTurn(async () => { throw new Error('down'); }, 'a')).toBe('limit_unavailable');
+  });
+});
+
+describe('whether a sentence may go to Google', () => {
+  afterEach(() => vi.unstubAllEnvs());
+  it('needs a key and a limit above zero', () => {
+    vi.stubEnv('GEMINI_API_KEY', ''); expect(geminiOn()).toBe(false);
+    vi.stubEnv('GEMINI_API_KEY', 'x'); expect(geminiOn()).toBe(true);
+    vi.stubEnv('AI_LIMIT_APP_DAY', '0'); expect(geminiOn()).toBe(false);
   });
 });

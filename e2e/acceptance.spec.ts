@@ -372,3 +372,25 @@ test('Sunday: the sheet tells tomorrow’s amount before saving', async ({ page 
   await page.goto('/');
   await expect(page.getByText(money(46_000)).first()).toBeVisible();
 });
+
+test('Quick add says where the sentence goes', async ({ page }) => {
+  await as(page, 'trang');
+  await page.goto('/quick-add');
+  await expect(page.getByText('đọc theo từ khóa ngay trong ứng dụng, không gửi cho bên khác')).toBeVisible(); // this build has no Gemini key
+  await page.route('**/api/state', async (r) => { const a = await r.fetch(); await r.fulfill({ response: a, json: { ...(await a.json()), ai: true } }); });
+  await page.reload();
+  await expect(page.getByText('được gửi tới Google (Gemini)')).toBeVisible();
+  await page.unroute('**/api/state'); await page.route('**/api/state', (r) => r.abort()); // unknown: say the careful thing
+  await page.reload();
+  await expect(page.getByText('được gửi tới Google (Gemini)')).toBeVisible();
+});
+
+test('A used-up budget still lets the user write down spending', async ({ page }) => {
+  await as(page, 'trang');
+  await page.request.post('/api/payments', { data: { amount: 2_000_000 } });
+  await page.request.post('/api/demo/clock', { data: { action: 'next-day' } });
+  await page.goto('/');
+  await expect(page.getByText('Ngân sách tháng này đã dùng hết')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Tiêu ngoài MoMo' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Vì sao là con số này?' })).toBeVisible();
+});
