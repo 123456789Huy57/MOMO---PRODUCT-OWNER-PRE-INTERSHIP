@@ -127,3 +127,13 @@ describe('undo', () => {
     expect((await call(reverse.POST, body)).json.code).toBe('bad_items');
   });
 });
+
+describe('NFR03 the success screen waits 300 ms for the amount, no longer', () => {
+  it('a slow calculation: the payment is saved, the line is left out', async () => {
+    const slow = await send(payments.POST, { amount: 45_000, simulateSlowEngine: true }); // the calculation takes 600 ms
+    expect(slow.json).toMatchObject({ amount: 45_000, line: null, timedOut: true });
+    expect((slow.json as unknown as { timing: { engineMs: number } }).timing.engineMs).toBeGreaterThanOrEqual(290);
+    expect(await left()).toBe(45_000);
+    expect((await send(payments.POST, { amount: 5_000 })).json).toMatchObject({ timedOut: false, line: { remaining: 40_000 } });
+  });
+});
