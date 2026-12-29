@@ -7,19 +7,26 @@ const seen = (label: string, amount: number, from = bills) => matchBills(label, 
 
 describe('BR05 which bill a note looks like', () => {
   it.each([
-    ['tiền nhà', 3_000_000, ['rent!']], ['tien nha t12', 3_200_000, ['rent!']], ['chủ nhà', 3_000_000, ['rent!']], ['Tiền phòng (chuyển khoản ngân hàng)', 3_000_000, ['rent!']],
-    ['tiền điện', 437_000, ['power!']], ['Điện lực', 400_000, ['power!']], ['wifi', 200_000, ['net!']], ['tiền mạng', 220_000, ['net!']],
-  ])('%s, %i: the same bill, ticked in advance', (label, amount, want) => expect(seen(label, amount)).toEqual(want));
+    ['tiền nhà', 3_000_000, ['rent!']], ['tien nha t12', 3_200_000, ['rent!']], ['chủ nhà', 3_000_000, ['rent!']], ['Tiền phòng tháng 12 (chuyển khoản ngân hàng)', 3_000_000, ['rent!']],
+    ['thuê nhà', 2_900_000, ['rent!']], ['tiền điện', 437_000, ['power!']], ['Điện lực', 400_000, ['power!']], ['hóa đơn điện', 380_000, ['power!']], ['wifi', 200_000, ['net!']], ['tiền mạng', 220_000, ['net!']],
+  ])('%s, %i: the name of the bill and nothing else, ticked in advance', (label, amount, want) => expect(seen(label, amount)).toEqual(want));
   it.each([
-    ['tiền điện', 700_000, ['power']], // the name fits, the amount is far off
-    ['Tiền mặt', 3_000_000, ['rent']], // only the amount fits
+    ['tiền điện', 700_000, ['power']], // the amount is far off
+    ['sửa điện', 350_000, ['power']], ['mua ổ điện', 400_000, ['power']], ['đồ điện', 420_000, ['power']], ['nạp điện xe máy', 400_000, ['power']],
+    ['sơn lại tiền phòng khách', 3_000_000, ['rent']], ['chuyển chủ nhà cọc', 3_000_000, ['rent']], ['thuê nhà xe', 2_800_000, ['rent']], ['mua cục wifi', 210_000, ['net']],
+    ['Tiền mặt', 3_000_000, ['rent']], ['', 200_000, ['net']], ['Khoản chi', 400_000, ['power']], // no name, exactly the amount
   ])('%s, %i: offered, not ticked', (label, amount, want) => expect(seen(label, amount)).toEqual(want));
   it.each([
-    ['điện thoại', 150_000], ['điện máy xanh', 5_000_000], ['nhà sách', 120_000], ['sửa nhà', 500_000], ['phở', 50_000], ['mạng xã hội', 30_000], ['', 10_000],
+    ['tiền nhà hàng', 2_800_000], ['tiền nhà sách', 200_000], ['tiền nhà thuốc', 400_000], ['điện thoại', 400_000], ['điện máy xanh', 400_000], ['giày', 200_000], ['sửa nhà', 3_000_000],
+    ['phở', 50_000], ['mạng xã hội', 200_000], ['nhà nghỉ', 400_000], ['Tiền mặt', 10_000],
   ])('%s, %i: nothing', (label, amount) => expect(seen(label, amount)).toEqual([]));
   it('two bills that fit are both listed and neither is ticked', () => {
-    expect(seen('tiền điện', 200_000)).toEqual(['power', 'net']); // the name of one, the amount of the other
     expect(seen('tiền điện và tiền mạng', 400_000)).toEqual(['power', 'net']);
+    expect(seen('', 400_000, [...bills, { ...bills[1], billId: 'water', name: 'Nước' }])).toEqual(['power', 'water']);
+  });
+  it('a bill with a name of its own is matched on that name', () => {
+    const gym = [{ billId: 'gym', name: 'Phòng tập', dueDay: 1, amount: 500_000, kept: true }];
+    expect([seen('phòng tập', 500_000, gym), seen('nước ở phòng tập', 500_000, gym), seen('tập vở', 500_000, gym)]).toEqual([['gym!'], ['gym'], []]);
   });
   it('asks about a part payment below 80%', () => {
     expect([isPartial(2_400_000, bills[0]), isPartial(2_399_999, bills[0])]).toEqual([false, true]);

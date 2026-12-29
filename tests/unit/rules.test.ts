@@ -40,6 +40,11 @@ describe('BR02 refunds reduce counted spending on the day they arrive', () => {
     const r = on21(tx('2026-12-21', 1_000_000, 'payment', {}, '10:00'));
     expect([r.spentToday, r.state]).toEqual([1_000_000, 'usedup']);
   });
+  it('known limit: buying the same thing again after the refund counts as over today; tomorrow is still right', () => {
+    const again = tx('2026-12-21', 2_000_000, 'payment', {}, '10:00');
+    expect(on21(again).state).toBe('usedup');
+    expect(tomorrowEstimate(big, [old, back, again], [], '2026-12-21')).toBe(270_000);
+  });
   it('spending before the refund is cancelled first, whatever the order in the list', () => {
     const early = tx('2026-12-21', 60_000, 'payment', {}, '08:00');
     expect([on21(early).spentToday, on21(early).refunded]).toEqual([0, 1_940_000]);

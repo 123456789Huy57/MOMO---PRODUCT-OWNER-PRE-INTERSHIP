@@ -29,7 +29,7 @@ Kiểm chứng: `tests/api/months.test.ts`.
 
 ## BR11 đổi ngày 29/12/2026
 
-Đề xuất, chờ Huy xác nhận. Có AI hỗ trợ tìm lỗi, viết rule và test.
+Có AI hỗ trợ tìm lỗi, viết rule và test. Lý do và phương án bị loại ở [`decisions.md`](decisions.md).
 
 **Bài nộp.** Phần dự phòng chỉ làm giảm số của hôm nay. Hôm sau phần đó quay lại quỹ chung, nên tiền mặt không bao giờ được trừ. Người trả lời đúng mọi Chủ nhật và tiêu đúng số được cho vẫn vượt ngân sách 51,8% (tháng 11/2026, 6 triệu, mức 500.000đ đến 1 triệu) hoặc 16,9% (tháng 2/2027, 8 triệu, mức 200.000đ đến 500.000đ).
 
@@ -61,11 +61,13 @@ Tổng 6.000, đúng ngân sách. Với rule cũ, cùng tháng này tiêu hết 
 | Ngân sách 3 triệu, mức 500.000đ đến 1 triệu, tháng 12 | 29,9% |
 | Ngân sách 4 triệu, cùng mức | 2,4% |
 
+Còn một trường hợp không có số chung: tuần nào khoản tự ghi đã lớn hơn mức ước lượng (ví dụ một món 2 triệu) thì tiền mặt lặt vặt không ghi của tuần đó không được trừ thêm.
+
 Trường hợp ngân sách nhỏ hơn tiền mặt, thẻ báo không còn phần mỗi ngày và không đưa ra số tiền. Kiểm chứng: `tests/unit/budget-invariant.test.ts`, `tests/api/cash.test.ts`.
 
 ## BR02 đổi ngày 29/12/2026
 
-Đề xuất, chờ Huy xác nhận. **Bài nộp:** tiền hoàn cộng hết vào ngày nhận. Ngày 21/12 đang được tiêu 245.000đ, nhận 2 triệu hoàn cho món mua tuần trước thì thẻ hiện 2.245.000đ cho riêng hôm đó.
+**Bài nộp:** tiền hoàn cộng hết vào ngày nhận. Ngày 21/12 đang được tiêu 245.000đ, nhận 2 triệu hoàn cho món mua tuần trước thì thẻ hiện 2.245.000đ cho riêng hôm đó.
 
 **Từ 29/12.** Duyệt các khoản trong ngày theo giờ.
 
@@ -73,16 +75,19 @@ Trường hợp ngân sách nhỏ hơn tiền mặt, thẻ báo không còn ph�
 - Phần dư vào quỹ của tháng: (2.700.000 + 2.000.000) ÷ 11 = 427.000đ mỗi ngày.
 - Khoản tiêu sau khi nhận hoàn được trừ đủ: tiêu 60.000đ thì còn 367.000đ, tiêu 1 triệu thì hết phần hôm nay.
 
+**Giới hạn.** Hoàn 2 triệu rồi mua lại đúng món đó trong ngày thì thẻ báo hết phần hôm nay, dù cả tháng không tiêu thêm. Số của ngày mai vẫn đúng: 2.700.000 ÷ 10 = 270.000đ. App không biết món mua sau thay cho món đã hoàn. Đoán theo số tiền thì ca "hoàn 2 triệu rồi tiêu 1 triệu cho việc khác" lại không được báo, nên giữ cách này.
+
 Prototype không có màn hoàn tiền và bảng giao dịch không lưu khoản hoàn thuộc giao dịch nào, nên rule dựa vào thứ tự trong ngày. Hệ thống thật có mã giao dịch gốc thì nên dùng mã đó. Kiểm chứng: `tests/unit/rules.test.ts`.
 
 ## BR05 bổ sung ngày 29/12/2026
 
-Đề xuất, chờ Huy xác nhận. Rule của bài nộp không đổi, nhưng app chưa có cách nào để người dùng nói "khoản này là tiền nhà". Trả 3 triệu tiền nhà qua ngân hàng ngày 5/12 rồi tự ghi thì hôm sau thẻ còn 15.000đ, vì 3 triệu bị trừ và 3 triệu vẫn được giữ. Số đúng là (8.000 − 1.000 − 3.000 − 600) ÷ 26 = 130.000đ.
+Rule của bài nộp không đổi, nhưng app chưa có cách nào để người dùng nói "khoản này là tiền nhà". Trả 3 triệu tiền nhà qua ngân hàng ngày 5/12 rồi tự ghi thì hôm sau thẻ còn 15.000đ, vì 3 triệu bị trừ và 3 triệu vẫn được giữ. Số đúng là (8.000 − 1.000 − 3.000 − 600) ÷ 26 = 130.000đ.
 
 | Tình huống | App làm gì |
 |---|---|
-| Ghi một khoản giống tên và lệch không quá 20% số tiền của một hóa đơn đang giữ | Chọn sẵn "Tiền nhà, đã giữ 3.000.000đ", người dùng thấy và đổi được trước khi lưu |
-| Chỉ giống tên, hoặc chỉ đúng số tiền | Hiện lựa chọn, không chọn sẵn |
+| Câu ghi chỉ gồm tên hóa đơn ("tiền nhà tháng 12") và lệch không quá 20% số tiền | Chọn sẵn "Tiền nhà, đã giữ 3.000.000đ", người dùng thấy và đổi được trước khi lưu |
+| Có nhắc tới tên hóa đơn ("sửa điện"), hoặc không ghi tên mà đúng số tiền | Hiện lựa chọn, không chọn sẵn |
+| "Tiền nhà hàng", "điện thoại", hoặc một khoản có tên khác trùng số tiền | Không hỏi |
 | Giống từ hai hóa đơn trở lên | Liệt kê hết, không chọn sẵn |
 | Trả dưới 80% số đã giữ | Hỏi "Đã trả đủ" hay "Còn trả tiếp". Còn trả tiếp thì khoản đó là chi tiêu thường, hóa đơn vẫn được giữ đủ |
 | Trả lệch số đã giữ | Phần lệch tính từ ngày mai |
@@ -92,4 +97,4 @@ Prototype không có màn hoàn tiền và bảng giao dịch không lưu khoả
 | Hóa đơn đã trả rồi, trả lần nữa từ tab khác | Bị từ chối |
 | Khoản chuyển đang đánh dấu "không phải chi tiêu" | Nối thì bỏ dấu đó. Đang nối thì không đánh dấu được |
 
-Kiểm chứng: `tests/unit/bills.test.ts`, `tests/api/bills.test.ts`.
+Không chắc thì không chọn sẵn, vì chọn nhầm làm tiền của hóa đơn hết được giữ, còn không chọn thì sửa được bằng nút Đã trả. Kiểm chứng: `tests/unit/bills.test.ts`, `tests/api/bills.test.ts`.

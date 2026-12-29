@@ -3,7 +3,7 @@
 Viết ngày 29/12/2026, có AI hỗ trợ. Spec gốc nằm trong báo cáo Part 2, chưa có trong repo. File này chỉ gom những gì đọc được từ code và test, để người xem repo tra được các mã FR, NFR, US.
 
 - **[Bài nộp]**: có trong commit ngày 18/11/2026.
-- **[29/12/2026]**: thêm hoặc sửa sau khi nộp. Các thay đổi rule là đề xuất, chờ Huy xác nhận.
+- **[29/12/2026]**: thêm hoặc sửa sau khi nộp.
 
 ## Bốn luồng chi tiết
 
@@ -16,8 +16,8 @@ flowchart TD
   A[Ghi một khoản ngoài MoMo] --> B{Giống hóa đơn đang giữ?}
   B -- Không --> C[Khoản chi thường]
   B -- Giống từ hai hóa đơn --> D[Liệt kê hết, không chọn sẵn]
-  B -- Chỉ giống tên hoặc chỉ đúng số tiền --> E[Hiện lựa chọn, không chọn sẵn]
-  B -- Giống tên và lệch tối đa 20% --> F[Chọn sẵn, người dùng thấy trước khi lưu]
+  B -- Có nhắc tên, hoặc không tên mà đúng số tiền --> E[Hiện lựa chọn, không chọn sẵn]
+  B -- Chỉ gồm tên hóa đơn, lệch tối đa 20% --> F[Chọn sẵn, người dùng thấy trước khi lưu]
   D --> G{Người dùng chọn hóa đơn?}
   E --> G
   F --> G
@@ -82,7 +82,8 @@ stateDiagram-v2
   low --> usedup: tiêu hết phần hôm nay
   normal --> usedup: một khoản vượt phần hôm nay
   usedup --> normal: sang ngày mới, ngân sách tháng còn
-  low --> normal: sang ngày mới
+  low --> normal: sang ngày mới, hoàn tác hoặc nhận tiền hoàn
+  usedup --> low: hoàn tác hoặc nhận tiền hoàn
   usedup --> exhausted: sang ngày mới, không còn phần để chia
   exhausted --> normal: tăng ngân sách hoặc giảm để dành
   normal --> notsetup: tắt tính năng hoặc sang tháng mới
