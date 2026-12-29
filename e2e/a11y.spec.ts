@@ -108,3 +108,20 @@ test('errors are written for the user', async ({ page }) => {
   await expect(page.getByText('Chưa biết đã ghi hay chưa')).toBeVisible();
   expect(await page.locator('main').innerText()).not.toMatch(technical);
 });
+
+for (const [n, note] of [[2, 'phở 50, gửi xe 5k'], [2, 'tiền điện 400k, tiền mạng 200k'], [4, 'phở 50, gửi xe 5k, chợ 120k, cf 30k']] as const) {
+  test(`small phone: every button in the quick-add sheet keeps its height, "${note}"`, async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 667 });
+    await as(page, 'trang');
+    await page.goto('/quick-add');
+    await page.getByRole('textbox').fill(note);
+    const read = page.getByRole('button', { name: 'Đọc giúp tôi' });
+    expect((await read.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await read.click();
+    const add = page.getByRole('button', { name: new RegExp(`Thêm ${n} khoản`) });
+    await expect(add).toBeInViewport({ ratio: 1 }); // without scrolling
+    expect((await add.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await add.click();
+    await page.waitForURL('/');
+  });
+}

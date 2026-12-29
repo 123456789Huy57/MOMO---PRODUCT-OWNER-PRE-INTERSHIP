@@ -62,13 +62,13 @@ export function PrimaryButton({ children, onClick, href, disabled, type = 'butto
   children: React.ReactNode; onClick?: () => void; href?: string; disabled?: boolean; type?: 'button' | 'submit'; className?: string; net?: boolean;
 }) {
   const waiting = !useOnline() && net;
-  const cls = `press flex h-12 w-full items-center justify-center rounded-s bg-solid px-4 text-header font-bold text-white disabled:bg-line2 disabled:text-ink2 ${className}`;
+  const cls = `press flex min-h-12 w-full items-center justify-center rounded-s bg-solid px-4 text-header font-bold text-white disabled:bg-line2 disabled:text-ink2 ${className}`;
   if (href) return <Link href={href} className={cls}>{children}</Link>;
   return <button type={type} onClick={onClick} disabled={disabled || waiting} className={cls}>{waiting ? 'Chờ có mạng' : children}</button>;
 }
 
 export function SecondaryButton({ children, onClick, href, className = '' }: { children: React.ReactNode; onClick?: () => void; href?: string; className?: string }) {
-  const cls = `press flex h-12 w-full items-center justify-center rounded-s border border-primary bg-white px-4 text-header font-bold text-pinkdeep ${className}`;
+  const cls = `press flex min-h-12 w-full items-center justify-center rounded-s border border-primary bg-white px-4 text-header font-bold text-pinkdeep ${className}`;
   if (href) return <Link href={href} className={cls}>{children}</Link>;
   return <button type="button" onClick={onClick} className={cls}>{children}</button>;
 }
@@ -122,7 +122,7 @@ export function Sheet({ label, onClose, closing = false, children }: { label: st
   return (
     <div className={`fixed inset-0 z-40 mx-auto flex max-w-[430px] flex-col justify-end overflow-hidden ${closing ? 'closing' : ''}`}>
       <button type="button" aria-label="Đóng" tabIndex={-1} onClick={onClose} className="scrim absolute inset-0 bg-black/50" />
-      <section ref={box} tabIndex={-1} role="dialog" aria-modal="true" aria-label={label} className="sheet relative outline-none flex max-h-[90dvh] flex-col gap-3.5 overflow-y-auto rounded-t-l bg-white px-4 pb-6 pt-2">
+      <section ref={box} tabIndex={-1} role="dialog" aria-modal="true" aria-label={label} className="sheet relative outline-none flex max-h-[90dvh] flex-col gap-3.5 overflow-y-auto rounded-t-l bg-white px-4 pb-6 pt-2 scroll-pb-36 [&>*]:shrink-0">
         <span aria-hidden="true" className="mx-auto h-1 w-10 rounded-s bg-line2" />
         {children}
       </section>

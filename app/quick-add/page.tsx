@@ -212,18 +212,23 @@ export default function QuickAdd() {
         </>
       )}
 
-      {s && !['notsetup', 'exhausted'].includes(s.card.state) && pending > 0 && !waiting && (
-        extra === 0 ? <p className="num text-body text-ink2">Khoản này đã nằm trong phần tiền mặt dự phòng của tuần, nên hôm nay bạn vẫn còn <strong>{vnd(Math.max(0, s.card.remaining))}</strong>.</p>
-          : s.card.remaining - extra >= 0
-            ? <p className="num text-body text-ink2">Sau khi thêm, hôm nay bạn còn tiêu được <strong>{vnd(s.card.remaining - extra)}</strong></p>
-            : <p className="num text-body text-ink2">Sau khi thêm, bạn tiêu quá phần hôm nay <strong>{vnd(extra - Math.max(0, s.card.remaining))}</strong>. Phần này sẽ được chia đều cho các ngày còn lại.</p>
-      )}
       {(err || readErr) && <ErrorNote message={err || readErr} />}
-      {tab === 'amount' && <PrimaryButton net onClick={() => send(one.bill ? { items: [{ label: one.bill.name, amount, method, ...settle(one.linked, one.bill) }] } : { amount, method })} disabled={busy || amount <= 0 || waiting}>{busy ? 'Đang thêm...' : known && one.linked ? `Ghi đã trả ${vnd(amount)}` : 'Thêm khoản tiêu'}</PrimaryButton>}
-      {tab === 'sentence' && result && rows.length > 0 && (
-        <PrimaryButton net onClick={confirm} disabled={busy || rows.some((r) => r.amount <= 0) || waiting}>
-          {busy ? 'Đang thêm...' : `Thêm ${rows.length} khoản, ${vnd(total)}`}
-        </PrimaryButton>
+      {/* Stays in sight while a long list scrolls behind it. */}
+      {(tab === 'amount' || (result && rows.length > 0)) && (
+        <div className="sticky -bottom-6 -mx-4 flex flex-col gap-2 border-t border-line bg-white px-4 pb-4 pt-3">
+          {s && !['notsetup', 'exhausted'].includes(s.card.state) && pending > 0 && !waiting && (
+            extra === 0 ? <p className="num text-body text-ink2">Khoản này đã nằm trong phần tiền mặt dự phòng của tuần, nên hôm nay bạn vẫn còn <strong>{vnd(Math.max(0, s.card.remaining))}</strong>.</p>
+              : s.card.remaining - extra >= 0
+                ? <p className="num text-body text-ink2">Sau khi thêm, hôm nay bạn còn tiêu được <strong>{vnd(s.card.remaining - extra)}</strong></p>
+                : <p className="num text-body text-ink2">Sau khi thêm, bạn tiêu quá phần hôm nay <strong>{vnd(extra - Math.max(0, s.card.remaining))}</strong>. Phần này sẽ được chia đều cho các ngày còn lại.</p>
+          )}
+          {tab === 'amount' && <PrimaryButton net onClick={() => send(one.bill ? { items: [{ label: one.bill.name, amount, method, ...settle(one.linked, one.bill) }] } : { amount, method })} disabled={busy || amount <= 0 || waiting}>{busy ? 'Đang thêm...' : known && one.linked ? `Ghi đã trả ${vnd(amount)}` : 'Thêm khoản tiêu'}</PrimaryButton>}
+          {tab === 'sentence' && result && rows.length > 0 && (
+            <PrimaryButton net onClick={confirm} disabled={busy || rows.some((r) => r.amount <= 0) || waiting}>
+              {busy ? 'Đang thêm...' : `Thêm ${rows.length} khoản, ${vnd(total)}`}
+            </PrimaryButton>
+          )}
+        </div>
       )}
 
       {!known && transfers.length > 0 && (
