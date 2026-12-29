@@ -15,7 +15,7 @@ Bài làm cá nhân của Nguyễn Quang Huy ở vai trò Product Owner, theo đ
 - **Vấn đề.** Theo đề bài, hơn 90% người dùng muốn quản lý chi tiêu nhưng chỉ 8% làm đều đặn. Các màn hình hiện có cho xem lại quá khứ, còn lúc mua hàng người dùng cần biết mình còn tiêu được bao nhiêu.
 - **Quyết định.** Chấm sáu ý tưởng bằng RICE, chọn Tiền tiêu hôm nay (84 điểm, ý tưởng đứng sau được 75). Thứ hạng này chỉ giữ được khi độ chắc chắn từ 54% trở lên, nên việc đầu tiên trong kế hoạch là kiểm chứng giá trị với người dùng.
 - **Prototype.** Ứng dụng Next.js chạy được, 14 business rule, AI đọc câu ghi chi tiêu.
-- **Kết quả.** Đọc đúng hoàn toàn 97 trên 100 câu thử, so với 84 khi chỉ dùng rule. Phần tính toán cộng thêm 12 ms vào lúc thanh toán (p95, 200 lần đo).
+- **Kết quả.** Đọc đúng hoàn toàn 97 trên 100 câu thử, so với 84 khi chỉ dùng rule. Phần tính toán cộng thêm 12 ms vào lúc thanh toán (p95, 200 lần đo, ngày 18/11/2026, database chạy ngay trong tiến trình nên không có độ trễ mạng).
 - **Chưa kiểm chứng.** Chưa có người dùng thật. Người dùng, giao dịch và câu thử đều là dữ liệu tự tạo.
 
 **In English.** A product case for MoMo Talent 2026, done solo as Product Owner. It shows people how much they can still spend today. This repo holds the working prototype, 14 tested business rules, a 30-day simulation with three personas, and an AI note reader scored on 100 sentences (97 fully right, against 84 for rules alone). All users, transactions and test sentences are synthetic.
@@ -31,12 +31,13 @@ Bài làm cá nhân của Nguyễn Quang Huy ở vai trò Product Owner, theo đ
 
 | Lệnh | Kiểm tra điều gì |
 |---|---|
-| `npm test` | Công thức và 14 business rule, ví dụ tính tay và tháng 30 ngày trong báo cáo Part 2, phần đọc câu |
-| `npm run build && npm run e2e` | US01 đến US10, ghi nhanh bằng AI, đổi ngân sách và thử trước một khoản, chạy trên trình duyệt |
+| `npm test` | 180 test: công thức và 14 business rule, tháng 30 ngày trong báo cáo Part 2, phần đọc câu, và từng route API với Postgres chạy trong bộ nhớ (PGlite) |
+| `npm run build && npm run e2e` | US01 đến US10, ghi nhanh bằng AI, đổi ngân sách, thử trước một khoản, mất mạng, hai người xem cùng lúc, axe trên 10 màn hình. 28 test trên trình duyệt |
 | `npm run sim` | 3 persona trong 30 ngày, ghi ra `sim/out/simulation.csv` và `summary.csv` |
 | `npm run bench` | Tính cho 420.000 người dùng, ghi ra `sim/out/bench-engine.json` |
-| `npm run latency` | Thời gian cộng thêm vào lúc thanh toán (cần chạy app trước), ghi ra `sim/out/latency.json` |
+| `npm run latency` | Thời gian của thẻ và của một lần thanh toán (cần chạy app trước), ghi ra `sim/out/latency.json` |
 | `npm run eval:check` | Rule đọc câu không được kém ngưỡng trong `data/ai-eval/thresholds.json`, không gọi Gemini, không ghi file. CI chạy lệnh này |
+| `npm run eval:hard -- --kept` | Rule trên 60 câu khó, không gọi Gemini. Mốc ngày 29/12/2026 là 13 câu đúng |
 | `npm run eval:ai` | Chấm rule và Gemini trên bộ câu có đáp án, ghi ra `sim/out/ai-eval.json` và CSV từng câu |
 
 ## Cách dùng AI
@@ -60,10 +61,10 @@ Cần Node.js 20 trở lên.
 ```bash
 npm install
 cp .env.example .env.local   # điền GEMINI_API_KEY nếu muốn dùng Gemini, để trống thì đọc bằng rule
-npm run dev                  # http://localhost:3000, dữ liệu ở ./.pglite, tự seed lần đầu
+npm run dev                  # http://localhost:3000, database ở ./.pglite, tự tạo bảng lần đầu
 ```
 
-Nút đồng hồ màu xám ở mép phải là công cụ demo: đổi persona (Trang, Khoa, Hạnh), sang ngày mới, nhảy tới 19:00 Chủ nhật, thanh toán thử, xem event, đặt lại dữ liệu. Ngày demo bắt đầu là 11/11/2026 08:00 giờ Việt Nam.
+Nút đồng hồ màu xám ở mép phải là công cụ demo: đổi persona (Trang, Khoa, Hạnh), sang ngày mới, nhảy tới 19:00 Chủ nhật hoặc đầu tháng sau, thanh toán thử, xem event, đặt lại dữ liệu. Mỗi trình duyệt có bộ dữ liệu riêng. Ngày demo bắt đầu là 11/11/2026 08:00 giờ Việt Nam.
 
 ## Màn hình
 
@@ -83,6 +84,7 @@ Nút đồng hồ màu xám ở mép phải là công cụ demo: đổi persona 
 ## Tài liệu kèm theo
 
 - `docs/business-rules.md`: 14 business rule và nơi kiểm chứng.
+- `docs/db.md`: các bảng, cách lưu dữ liệu của từng người xem, việc cần làm khi đổi bảng.
 - `docs/ai-quality.md`: ngưỡng, đường lùi và giới hạn của phần đọc câu bằng AI.
 - `docs/after-the-case.md`: những phần thêm sau khi nộp case và lý do.
 - `docs/heuristic-review-ai.md`: 9 vấn đề giao diện và cách sửa.
@@ -91,7 +93,17 @@ Nút đồng hồ màu xám ở mép phải là công cụ demo: đổi persona 
 
 ## Thêm sau khi nộp case
 
-Ngày 25/12/2026, có AI hỗ trợ: màn hình Thử trước một khoản, giới hạn số lần gọi Gemini, ngưỡng chấm rule trong CI, hiệu ứng khi số tiền đổi. Các phần này không nằm trong phạm vi, RICE và ước lượng của case. Lý do và cách đo: [`docs/after-the-case.md`](docs/after-the-case.md).
+Ngày 25/12/2026, có AI hỗ trợ: màn hình Thử trước một khoản, giới hạn số lần gọi Gemini, ngưỡng chấm rule trong CI, hiệu ứng khi số tiền đổi. Các phần này không nằm trong phạm vi, RICE và ước lượng của case.
+
+Từ 25 đến 29/12/2026, có AI hỗ trợ, phần sửa lỗi và vận hành:
+
+- Bấm lại sau khi mất mạng không ghi khoản đó hai lần. Khoản tự ghi trong ngày hoàn tác được.
+- Mỗi người xem có dữ liệu riêng, không thấy thao tác của người khác.
+- Sang tháng mới, app mời dùng lại ngân sách tháng trước.
+- Hai instance khởi động cùng lúc không còn làm một cái trả lỗi 500.
+- Trang chủ có số tiền ngay trong HTML. LCP từ 1.860 ms xuống 624 ms trong phòng thử.
+
+Lý do, điều kiện đo và giới hạn: [`docs/after-the-case.md`](docs/after-the-case.md).
 
 ## Chạy bộ đánh giá AI
 
@@ -110,6 +122,7 @@ Gói miễn phí của Gemini cho phép Google dùng nội dung gửi lên để
    - `DATABASE_URL`: chuỗi Neon.
    - `GEMINI_API_KEY`, `GEMINI_MODEL`: như trên.
    - `AI_LIMIT_*`: không bắt buộc, xem `.env.example`. Đặt `AI_LIMIT_APP_DAY=0` để tắt Gemini.
-   - `CRON_SECRET`: một chuỗi ngẫu nhiên. Vercel Cron gọi `/api/jobs/recompute` lúc 17:00 UTC (00:00 giờ Việt Nam).
-   - `DEMO_TOOLS`: để trống khi demo cho thầy hoặc mentor, đặt `off` nếu không muốn người khác đổi dữ liệu.
-4. Bấm Deploy. Bảng tự tạo và dữ liệu tự seed ở lần truy cập đầu.
+   - `CRON_SECRET`: một chuỗi ngẫu nhiên, bắt buộc trên production. Thiếu thì địa chỉ này trả 401. Vercel Cron gọi `/api/jobs/recompute` lúc 17:00 UTC (00:00 giờ Việt Nam).
+   - `DEMO_TOOLS`: để trống khi demo cho thầy hoặc mentor, đặt `off` để ẩn chức năng này. Thao tác của mỗi người chỉ đổi dữ liệu của chính họ.
+   - `DEMO_NEW_SETS_PER_DAY`: không bắt buộc, số bộ dữ liệu thử mỗi địa chỉ IP được mở trong một ngày, mặc định 100.
+4. Bấm Deploy. Database trống thì bảng tự tạo ở lần truy cập đầu. Database đã có bảng thì app không gửi câu đổi bảng nào.
