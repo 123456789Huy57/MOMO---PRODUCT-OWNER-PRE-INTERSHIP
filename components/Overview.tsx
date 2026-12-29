@@ -5,7 +5,7 @@ import AllowanceCard, { type CardData, type Carry } from '@/components/Allowance
 import { CloseIcon, ErrorNote, Header, PrototypeTag, Section } from '@/components/ui';
 import { api, track } from '@/lib/client';
 import Tabs from '@/components/Tabs';
-import { vnd, vndShort, VN_OFFSET_MS } from '@/lib/engine';
+import { round1000, vnd, vndShort, VN_OFFSET_MS } from '@/lib/engine';
 import { takeFlash, type Flash } from '@/lib/flash';
 
 export interface State {
@@ -15,7 +15,7 @@ export interface State {
   card: CardData;
   eligible: boolean;
   carry: Carry | null;
-  month: { budget: number; goal: number; spent: number } | null;
+  month: { budget: number; goal: number; spent: number; estimated: number } | null;
   upcoming: { name: string; dueDay: number; amount: number }[];
   week: { date: string; day: number; label: string; allowance: number | null; today: boolean }[];
   recent: { id: string; merchant: string; amount: number; type: string; at: string; counted: boolean; undone: boolean; canUndo: boolean }[];
@@ -138,8 +138,9 @@ export default function Overview({ initial = null }: { initial?: State | null })
                 <div className="grid grid-cols-2 gap-3">
                   <div className="flex flex-col">
                     <span className="text-desc text-hint">Đã chi</span>
-                    <span className="num text-header font-bold">{vnd(s.month.spent)}</span>
+                    <span className="num text-header font-bold">{vnd(s.month.estimated > 0 ? round1000(s.month.spent) : s.month.spent)}</span>
                     <span className="num text-desc text-hint">trên ngân sách {vnd(s.month.budget)}</span>
+                    {s.month.estimated > 0 && <span className="num text-desc text-hint">gồm {vnd(round1000(s.month.estimated))} tiền mặt ước lượng</span>}
                   </div>
                   <div className="flex flex-col">
                     <span className="text-desc text-hint">Để dành</span>

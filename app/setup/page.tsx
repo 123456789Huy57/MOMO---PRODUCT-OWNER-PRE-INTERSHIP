@@ -103,7 +103,7 @@ export default function Setup() {
 
           <section aria-label="Xem trước" className="rounded-m bg-tonal p-4">
             <span className="text-body text-ink2">Với lựa chọn này, hôm nay bạn tiêu được khoảng</span>
-            <p className="num font-display text-headline-l text-brand">{preview && preview.left > 0 ? vnd(preview.allowance) : 'Ngân sách đã hết'}</p>
+            <p className="num font-display text-headline-l text-brand">{preview && preview.allowance > 0 ? vnd(preview.allowance) : 'Ngân sách đã hết'}</p>
           </section>
 
           <div className="mt-auto flex flex-col gap-2.5 pt-2">

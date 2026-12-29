@@ -53,7 +53,7 @@ export default function Settings() {
           ))}
           <div className="flex items-baseline justify-between py-3">
             <span className="text-body">Tiền tiêu hôm nay sẽ là</span>
-            <span className="num font-display text-[20px] text-brand">{preview.left > 0 ? vnd(preview.allowance) : 'Hết ngân sách tháng'}</span>
+            <span className="num font-display text-[20px] text-brand">{preview.allowance > 0 ? vnd(preview.allowance) : 'Không còn phần mỗi ngày'}</span>
           </div>
         </Section>
         <p className="px-1 text-desc text-hint">Thay đổi áp dụng từ bây giờ. Số của các ngày đã qua giữ nguyên.</p>

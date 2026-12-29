@@ -58,8 +58,8 @@ describe('a new month', () => {
     expect((await again()).status).toBe(200);
     const now = await home();
     expect(now.carry).toBeNull();
-    // 1 December: nothing spent yet, 31 days left
-    expect(now.card.allowance).toBe(Math.floor((h.carry!.budget - h.carry!.goal - (who === 'trang' ? 3_600_000 : 3_200_000)) / 31 / 1000) * 1000);
+    // 1 December: nothing spent yet, 31 days left. Hạnh's latest answer (8 November, 500-1,000) still holds: 107,142đ a day
+    expect(now.card.allowance).toBe(Math.floor(((h.carry!.budget - h.carry!.goal - (who === 'trang' ? 3_600_000 : 3_200_000)) / 31 - (who === 'hanh' ? 107_142 : 0)) / 1000) * 1000);
   });
   it('says how last month ended', async () => {
     // Trang: 8,000,000 − 1,000,000 − 4,600,000 spent − 600,000 bills not paid yet

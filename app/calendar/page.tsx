@@ -5,7 +5,7 @@ import { ErrorNote, Header, PrototypeTag, Section, Spinner } from '@/components/
 import { api, track } from '@/lib/client';
 import { daysInMonth, vnd, vndShort, weekday, type CardState } from '@/lib/engine';
 
-interface Month { month: string; today: string; days: { date: string; allowance: number; spent: number; state: CardState }[] }
+interface Month { month: string; today: string; days: { date: string; allowance: number; spent: number; covered: number; state: CardState }[] }
 const WD = ['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
 
 /** S3: the allowance of each past day and today (FR08). */
@@ -81,6 +81,7 @@ export default function CalendarPage() {
                   <div className="flex flex-col"><span className="text-desc text-hint">Đã tiêu</span><span className="num text-header font-bold">{vnd(s.spent)}</span></div>
                 </div>
                 <p className="text-body text-ink2">{note}</p>
+                {s.covered > 0 && <p className="num text-body text-ink2">Bạn còn tự ghi {vnd(s.covered)} tiền mặt, đã nằm trong phần dự phòng của tuần đó.</p>}
                </div>
               </Section>
             )}

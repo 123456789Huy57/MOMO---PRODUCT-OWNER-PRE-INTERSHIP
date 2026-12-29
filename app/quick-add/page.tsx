@@ -8,7 +8,7 @@ import { setFlash } from '@/lib/flash';
 import { useIntent } from '@/lib/intent';
 import { CATEGORIES, CATEGORY_LABEL, type Category, type ParsedItem, type ParseResult } from '@/lib/ai/types';
 
-interface State { card: { remaining: number; state: string }; recent: { id: string; merchant: string; amount: number; type: string; at: string; counted: boolean }[] }
+interface State { card: { remaining: number; cover: number; state: string }; recent: { id: string; merchant: string; amount: number; type: string; at: string; counted: boolean }[] }
 type Row = ParsedItem & { key: number; edited: boolean };
 type Body = { items: ParsedItem[]; flow: 'sentence'; source?: string; proposed?: number; edited: number; removed: number } | { amount: number; method: 'cash' | 'bank' };
 const METHOD = { cash: 'Tiền mặt', bank: 'Ngân hàng' };
@@ -24,8 +24,8 @@ export default function QuickAdd() {
   const [tab, setTab] = useState<'sentence' | 'amount'>('sentence');
   const [readErr, setReadErr] = useState('');
   const [reading, setReading] = useState(false);
-  const { pending: unsure, busy, err, setErr, send, again } = useIntent<Body, { ids: string[]; total: number }>('/api/transactions/quick-add', (r) => {
-    setFlash({ text: `Đã thêm ${r.ids.length} khoản, ${vnd(r.total)}`, undo: r.ids });
+  const { pending: unsure, busy, err, setErr, send, again } = useIntent<Body, { ids: string[]; total: number; inReserve?: boolean }>('/api/transactions/quick-add', (r) => {
+    setFlash({ text: `Đã thêm ${r.ids.length} khoản, ${vnd(r.total)}${r.inReserve ? '. Đã nằm trong phần dự phòng tuần này' : ''}`, undo: r.ids });
     close();
   });
   useEffect(() => { api<State>('/api/state').then(setS).catch(() => {}); }, []); // only a preview: the form works without it
@@ -65,6 +65,7 @@ export default function QuickAdd() {
     catch (e) { setErr((e as Error).message); }
   }
   const pending = tab === 'sentence' ? rows.reduce((t, r) => t + r.amount, 0) : amount;
+  const extra = Math.max(0, pending - (s?.card.cover ?? 0)); // BR11: the weekly estimate already holds the rest
 
   return (
     <Sheet label="Thêm khoản tiêu ngoài MoMo" onClose={close} closing={closing}>
@@ -158,10 +159,11 @@ export default function QuickAdd() {
         </>
       )}
 
-      {s && s.card.state !== 'notsetup' && pending > 0 && (
-        s.card.remaining - pending >= 0
-          ? <p className="num text-body text-ink2">Sau khi thêm, hôm nay bạn còn tiêu được <strong>{vnd(s.card.remaining - pending)}</strong></p>
-          : <p className="num text-body text-ink2">Sau khi thêm, bạn tiêu quá phần hôm nay <strong>{vnd(pending - Math.max(0, s.card.remaining))}</strong>. Phần này sẽ được chia đều cho các ngày còn lại.</p>
+      {s && !['notsetup', 'exhausted'].includes(s.card.state) && pending > 0 && (
+        extra === 0 ? <p className="num text-body text-ink2">Khoản này đã nằm trong phần tiền mặt dự phòng của tuần, nên hôm nay bạn vẫn còn <strong>{vnd(Math.max(0, s.card.remaining))}</strong>.</p>
+          : s.card.remaining - extra >= 0
+            ? <p className="num text-body text-ink2">Sau khi thêm, hôm nay bạn còn tiêu được <strong>{vnd(s.card.remaining - extra)}</strong></p>
+            : <p className="num text-body text-ink2">Sau khi thêm, bạn tiêu quá phần hôm nay <strong>{vnd(extra - Math.max(0, s.card.remaining))}</strong>. Phần này sẽ được chia đều cho các ngày còn lại.</p>
       )}
       {(err || readErr) && <ErrorNote message={err || readErr} />}
       {tab === 'amount' && <PrimaryButton net onClick={() => send({ amount, method })} disabled={busy || amount <= 0}>{busy ? 'Đang thêm...' : 'Thêm khoản tiêu'}</PrimaryButton>}

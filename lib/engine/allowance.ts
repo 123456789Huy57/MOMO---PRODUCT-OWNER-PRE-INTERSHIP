@@ -1,7 +1,8 @@
 import type { CardState, DayResult, Plan, Transaction, WeeklyEstimate } from './types';
 import { floor1000 } from './money';
-import { addDays, daysLeft, monthOf, vnDate } from './time';
-import { isKeptBillPayment, reserveFor, spendingEffect } from './rules';
+import { addDays, daysInMonth, daysLeft, monthOf, vnDate } from './time';
+import { isOwnNote, offMomo } from './offmomo';
+import { isKeptBillPayment, spendingEffect } from './rules';
 
 /** Share of today's allowance under which the card turns "low". */
 export const LOW_SHARE = 0.2;
@@ -18,7 +19,7 @@ export function allowanceFormula(B: number, G: number, S: number, R: number, D: 
 }
 
 export function cardState(left: number, allowance: number, remaining: number): CardState {
-  if (left <= 0) return 'exhausted'; // BR09
+  if (left <= 0 || allowance <= 0) return 'exhausted'; // BR09: also when the cash estimate takes all that is left
   if (remaining <= 0) return 'usedup'; // BR06: show "used up", never a negative number
   if (remaining < LOW_SHARE * allowance) return 'low';
   return 'normal';
@@ -62,19 +63,29 @@ export function computeDay(
 ): DayResult {
   const D = daysLeft(date);
   if (!plan || plan.month !== monthOf(date)) {
-    return { date, B: 0, G: 0, S: 0, R: 0, D, E: 0, left: 0, allowance: 0, spentToday: 0, remaining: 0, state: 'notsetup' };
+    return { date, B: 0, G: 0, S: 0, R: 0, D, E: 0, left: 0, allowance: 0, spentToday: 0, remaining: 0, estimated: 0, covered: 0, cover: 0, state: 'notsetup' };
   }
   const { budget: B, goal: G } = planOn(plan, date);
   const monthTx = txs.filter((t) => inMonth(t, plan.month));
-  const S = monthTx.filter((t) => vnDate(t.occurredAt) < date).reduce((s, t) => s + spendingEffect(t), 0);
+  const off = offMomo(plan, monthTx, estimates, date);
+  const S = monthTx.filter((t) => vnDate(t.occurredAt) < date && !isOwnNote(t, plan)).reduce((s, t) => s + spendingEffect(t), 0) + off.counted;
   const R = unpaidBills(plan, monthTx, date).reduce((s, b) => s + b.amount, 0);
-  const E = reserveFor(date, estimates);
+  const E = off.reserve;
   const { left, allowance } = allowanceFormula(B, G, S, R, D, E);
-  const spentToday = monthTx
-    .filter((t) => vnDate(t.occurredAt) === date && !isKeptBillPayment(t, plan))
-    .reduce((s, t) => s + spendingEffect(t), 0);
+  const now = monthTx.filter((t) => vnDate(t.occurredAt) === date && !isKeptBillPayment(t, plan));
+  const own = now.filter((t) => isOwnNote(t, plan)).reduce((s, t) => s + spendingEffect(t), 0);
+  const covered = Math.min(own, off.cover); // BR11: the estimate already holds this part
+  const spentToday = now.filter((t) => !isOwnNote(t, plan)).reduce((s, t) => s + spendingEffect(t), 0) + own - covered;
   const remaining = allowance - spentToday;
-  return { date, B, G, S, R, D, E, left, allowance, spentToday, remaining, state: cardState(left, allowance, remaining) };
+  return { date, B, G, S, R, D, E, left, allowance, spentToday, remaining, estimated: off.estimated, covered, cover: off.cover - covered, state: cardState(left, allowance, remaining) };
+}
+
+/** What is left of the budget once the plan's month is over: goal, bills and all spending taken out. */
+export function monthEnd(plan: Plan, txs: Transaction[], estimates: WeeklyEstimate[]): number {
+  const after = addDays(`${plan.month}-${daysInMonth(plan.month)}`, 1);
+  const monthTx = txs.filter((t) => inMonth(t, plan.month));
+  const spent = monthTx.filter((t) => !isOwnNote(t, plan)).reduce((s, t) => s + spendingEffect(t), 0) + offMomo(plan, monthTx, estimates, after).counted;
+  return plan.budget - plan.goal - spent - unpaidBills(plan, monthTx, after).reduce((s, b) => s + b.amount, 0);
 }
 
 /** Tomorrow's amount if nothing else is spent today, for the "used up" card. */

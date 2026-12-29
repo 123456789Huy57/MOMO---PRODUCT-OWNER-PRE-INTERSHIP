@@ -39,5 +39,6 @@ export const POST = route('transactions/quick-add', async (req: Request) => {
       })
       : logEvent(ctx, 'allowance_quick_add', { amount: total, method: body.method === 'bank' ? 'bank' : 'cash' })));
   }
-  return { ...today(after), ids: rows.map((r) => r.id), total, replayed };
+  const now = today(after);
+  return { ...now, ids: rows.map((r) => r.id), total, replayed, inReserve: now.state !== 'notsetup' && !replayed && now.spentToday === today(ctx).spentToday }; // BR11
 });

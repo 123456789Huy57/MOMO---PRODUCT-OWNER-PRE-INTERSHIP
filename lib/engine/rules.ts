@@ -39,19 +39,20 @@ export const RANGE_MIDPOINT: Record<EstimateRange, number> = {
   '500to1000': 750_000,
 };
 
+/** BR11: a weekly range as an amount per day. */
+export const reserveOf = (range: EstimateRange) => Math.floor(RANGE_MIDPOINT[range] / 7);
+
 /**
- * BR11: the daily reserve E is the midpoint of the chosen weekly range divided by
- * seven. An answer given on a Sunday applies to the next seven days; if the next
- * Sunday is skipped, E falls back to zero.
+ * BR11: the estimate for a day that no answer is about yet comes from the latest answer before it.
+ * In the submitted case a skipped Sunday set it to zero. Since 29 December 2026 the latest answer
+ * stays, because a skipped question does not mean that the cash spending stopped.
  */
 export function reserveFor(date: string, estimates: WeeklyEstimate[]): number {
   let latest: WeeklyEstimate | null = null;
   for (const e of estimates) {
     if (e.answeredOn < date && (!latest || e.answeredOn > latest.answeredOn)) latest = e;
   }
-  if (!latest) return 0;
-  if (date > addDays(latest.answeredOn, 7)) return 0;
-  return Math.floor(RANGE_MIDPOINT[latest.range] / 7);
+  return latest ? reserveOf(latest.range) : 0;
 }
 
 /** BR12: eligible with at least 15 MoMo payments in the last 30 days. */

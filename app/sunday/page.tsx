@@ -1,9 +1,9 @@
 'use client';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ErrorNote, PrimaryButton, SecondaryButton, Sheet, arrows, useClosing } from '@/components/ui';
 import { api } from '@/lib/client';
-import { RANGE_MIDPOINT, floor1000, vnd, type EstimateRange } from '@/lib/engine';
+import { addDays, computeDay, floor1000, monthOf, reserveOf, vnd, type EstimateRange, type Plan, type Transaction, type WeeklyEstimate } from '@/lib/engine';
 
 const OPTIONS: { id: EstimateRange; label: string }[] = [
   { id: 'none', label: 'Gần như không có' },
@@ -11,6 +11,7 @@ const OPTIONS: { id: EstimateRange; label: string }[] = [
   { id: '200to500', label: '200.000đ đến 500.000đ' },
   { id: '500to1000', label: '500.000đ đến 1.000.000đ' },
 ];
+interface Inputs { today: string; plan: Plan | null; txs: Transaction[]; estimates: WeeklyEstimate[] }
 
 /** S7: one-tap weekly estimate of off-MoMo spending (FR13, BR11). */
 export default function Sunday() {
@@ -18,16 +19,27 @@ export default function Sunday() {
   const { closing, close } = useClosing(() => router.push('/'));
   const [pick, setPick] = useState<EstimateRange>('under200');
   const [err, setErr] = useState('');
-  const e = floor1000(RANGE_MIDPOINT[pick] / 7);
+  const [x, setX] = useState<Inputs | null>(null);
+  useEffect(() => { api<Inputs>('/api/allowance/inputs').then(setX).catch(() => {}); }, []); // only a preview: the question works without it
+  const kept = floor1000(reserveOf(pick));
+  /** Tomorrow's amount from the same engine, with this answer or without one. */
+  const tomorrow = (answer?: EstimateRange) => {
+    const day = x && addDays(x.today, 1);
+    if (!x?.plan || !day || monthOf(day) !== x.plan.month) return null;
+    const est = answer ? [...x.estimates.filter((e) => e.answeredOn !== x.today), { answeredOn: x.today, range: answer }] : x.estimates;
+    return computeDay(x.plan, x.txs, est, day).allowance;
+  };
+  const next = tomorrow(pick), skip = tomorrow();
+  const amount = (v: number) => (v > 0 ? `${vnd(v)} mỗi ngày` : 'không còn phần mỗi ngày');
   async function save(skipped = false) {
     try { await api('/api/estimates', { method: 'POST', json: skipped ? { skipped: true } : { range: pick } }); close(); }
-    catch (x) { setErr((x as Error).message); }
+    catch (e) { setErr((e as Error).message); }
   }
   return (
     <Sheet label="Ước lượng tuần này" onClose={close} closing={closing}>
       <div className="flex flex-col gap-1">
         <h1 className="font-display text-[20px] leading-7">Tuần này bạn tiêu ngoài MoMo khoảng bao nhiêu?</h1>
-        <p className="text-body text-hint">Chỉ cần ước lượng. Tiền mặt, chuyển khoản ngân hàng, thẻ.</p>
+        <p className="text-body text-hint">Tính cả khoản bạn đã tự ghi: tiền mặt, chuyển khoản ngân hàng, thẻ. Không tính hóa đơn đã giữ sẵn.</p>
       </div>
       <div role="radiogroup" aria-label="Khoảng tiền" onKeyDown={arrows(OPTIONS.map((o) => o.id), pick, setPick)} className="flex flex-col gap-2">
         {OPTIONS.map((o) => (
@@ -40,10 +52,11 @@ export default function Sunday() {
           </button>
         ))}
       </div>
-      <p className="num text-body text-ink2">
-        {e === 0 ? 'Tuần tới MoMo không giữ thêm khoản nào cho chi tiêu ngoài MoMo.' : `Tuần tới, mỗi ngày MoMo giữ lại khoảng ${vnd(e)} cho các khoản này, để số tiền tiêu hôm nay không cao hơn thực tế.`}
-      </p>
-      <p className="text-desc text-hint">Nếu bỏ qua tuần này, MoMo không giữ thêm khoản nào cho chi tiêu ngoài MoMo (0đ mỗi ngày) cho tới Chủ nhật sau.</p>
+      <section aria-label="Từ ngày mai" aria-live="polite" className="num flex min-h-[92px] flex-col gap-1 rounded-m bg-tonal p-3.5 text-body text-ink2">
+        <span>{kept === 0 ? 'Tuần này chỉ trừ các khoản bạn đã tự ghi. Tuần sau không giữ thêm.' : `Tuần này được trừ theo mức đó. Tuần sau MoMo giữ lại khoảng ${vnd(kept)} mỗi ngày.`}</span>
+        {next !== null && <span>Từ ngày mai: <strong>{amount(next)}</strong>.</span>}
+      </section>
+      <p className="num text-desc text-hint">Nếu bỏ qua, MoMo {x?.estimates.length === 0 ? 'chưa giữ tiền cho khoản nào ngoài MoMo' : 'dùng câu trả lời gần nhất'}{skip !== null ? `. Từ ngày mai: ${amount(skip)}` : ''}. Tiền mặt thật cao hơn mức giữa của khoảng bạn chọn thì con số vẫn cao hơn thực tế.</p>
       {err && <ErrorNote message={err} />}
       <div className="flex gap-2.5">
         <SecondaryButton onClick={() => save(true)}>Bỏ qua tuần này</SecondaryButton>

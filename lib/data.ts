@@ -1,7 +1,7 @@
 import { callerIp, takeSet } from './ai/limit';
 import { fail } from './api/errors';
 import { getDb, type Row, type Stmt } from './db/client';
-import { addMonths, computeDay, monthOf, RANGE_MIDPOINT, vnDate, type DayResult, type Plan, type WeeklyEstimate, type EstimateRange } from './engine';
+import { addMonths, computeDay, monthOf, reserveOf, vnDate, type DayResult, type Plan, type WeeklyEstimate, type EstimateRange } from './engine';
 import { persona, type Bill, type LedgerTx, type StoredPlan } from './personas';
 import { anonymous, currentVisitor, writingVisitor, type Visitor } from './visitor';
 
@@ -159,7 +159,7 @@ export function estimateRow(uid: string, date: string, range: EstimateRange): St
   return {
     sql: `INSERT INTO weekly_estimates (user_id, answered_on, range, reserve_e) VALUES ($1,$2,$3,$4)
       ON CONFLICT (user_id, answered_on) DO UPDATE SET range = EXCLUDED.range, reserve_e = EXCLUDED.reserve_e`,
-    params: [uid, date, range, Math.floor(RANGE_MIDPOINT[range] / 7)],
+    params: [uid, date, range, reserveOf(range)],
   };
 }
 

@@ -1,7 +1,7 @@
 import type { Ctx } from './data';
 import { db, today } from './data';
 import {
-  addDays, computeDay, dayOfMonth, daysInMonth, isEligible, lastPlanChange, monthHistory, offerBudgetReview, reserveFor, spendingEffect,
+  addDays, computeDay, dayOfMonth, isEligible, lastPlanChange, monthEnd, monthHistory, offerBudgetReview, spendingEffect,
   tomorrowEstimate, unpaidBills, vnDate, weekday, RANGE_MIDPOINT,
 } from './engine';
 import { reversedBy } from './ledger';
@@ -43,7 +43,7 @@ export function overview(ctx: Ctx) {
     notify: { goodNews: !ctx.goodnewsOptOut, sunday: !ctx.sundayOptOut },
     carry: carryOver(ctx),
     eligible: isEligible(ctx.txs, ctx.today),
-    month: ctx.plan ? { budget: ctx.plan.budget, goal: ctx.plan.goal, spent: spentMonth } : null,
+    month: ctx.plan ? { budget: ctx.plan.budget, goal: ctx.plan.goal, spent: spentMonth + t.estimated, estimated: t.estimated } : null,
     upcoming: upcoming.map((b) => ({ name: b.name, dueDay: b.dueDay, amount: b.amount })),
     week,
     recent,
@@ -56,14 +56,13 @@ export function overview(ctx: Ctx) {
 function carryOver(ctx: Ctx) {
   const p = ctx.previous;
   if (!p) return null;
-  const end = computeDay(p, ctx.txs, ctx.estimates, `${p.month}-${daysInMonth(p.month)}`);
-  return { from: p.month, budget: p.budget, goal: p.goal, left: end.left - end.spentToday };
+  return { from: p.month, budget: p.budget, goal: p.goal, left: monthEnd(p, ctx.txs, ctx.estimates) };
 }
 
 export function monthView(ctx: Ctx) {
   if (!ctx.plan) return { days: [], today: ctx.today, month: ctx.today.slice(0, 7) };
   const days = monthHistory(ctx.plan, ctx.txs, ctx.estimates, ctx.today).map((r) => ({
-    date: r.date, allowance: r.allowance, spent: r.spentToday, state: r.state,
+    date: r.date, allowance: r.allowance, spent: r.spentToday, covered: r.covered, state: r.state,
   }));
   return { days, today: ctx.today, month: ctx.plan.month };
 }
@@ -73,12 +72,12 @@ export function explainView(ctx: Ctx) {
   const monthTx = ctx.txs.filter((x) => x.occurredAt && vnDate(x.occurredAt) < ctx.today && vnDate(x.occurredAt).slice(0, 7) === ctx.today.slice(0, 7));
   const viaMomo = monthTx.filter((x) => x.source === 'momo').reduce((s, x) => s + spendingEffect(x), 0);
   const added = monthTx.filter((x) => x.source === 'manual').reduce((s, x) => s + spendingEffect(x), 0);
-  const est = [...ctx.estimates].sort((a, b) => (a.answeredOn < b.answeredOn ? 1 : -1))[0];
+  const est = ctx.estimates.filter((e) => e.answeredOn < ctx.today).sort((a, b) => (a.answeredOn < b.answeredOn ? 1 : -1))[0];
   return {
     ...t,
     viaMomo, added,
     upcoming: ctx.plan ? unpaidBills(ctx.plan, ctx.txs, ctx.today).map((b) => ({ name: b.name, dueDay: b.dueDay, amount: b.amount })) : [],
-    estimate: est && reserveFor(ctx.today, ctx.estimates) > 0 ? { range: est.range, weekly: RANGE_MIDPOINT[est.range], answeredOn: est.answeredOn } : null,
+    estimate: est ? { range: est.range, weekly: RANGE_MIDPOINT[est.range], answeredOn: est.answeredOn } : null,
   };
 }
 

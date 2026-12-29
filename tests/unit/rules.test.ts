@@ -103,6 +103,11 @@ describe('BR09 budget exhausted', () => {
     expect(r.allowance).toBe(0);
     expect(r.state).toBe('exhausted');
   });
+  it('is also shown when the cash estimate takes everything that is left', () => {
+    const p = { ...plan, budget: 2_000_000, goal: 0, bills: [] };
+    const r = computeDay(p, [], [{ answeredOn: '2026-10-25', range: '500to1000' }], '2026-11-01');
+    expect([r.left, r.allowance, r.state]).toEqual([2_000_000, 0, 'exhausted']);
+  });
 });
 
 describe('BR10 a plan change applies from the moment it is saved', () => {
@@ -125,18 +130,45 @@ describe('BR10 a plan change applies from the moment it is saved', () => {
   });
 });
 
-describe('BR11 weekly reserve for off-MoMo spending', () => {
+describe('BR11 weekly estimate of off-MoMo spending', () => {
   const est = [{ answeredOn: '2026-11-08', range: '200to500' as const }];
-  it('equals the range midpoint divided by seven for the next seven days', () => {
+  const empty = { ...plan, bills: [], goal: 0 };
+  it('equals the range midpoint divided by seven for each day after the answer', () => {
     expect(reserveFor('2026-11-09', est)).toBe(50_000);
     expect(reserveFor('2026-11-15', est)).toBe(50_000);
-    expect(computeDay(plan, history(), est, D11).allowance).toBe(40_000);
   });
-  it('resets to zero when the next Sunday is skipped', () => {
-    expect(reserveFor('2026-11-16', est)).toBe(0);
+  it('a skipped Sunday keeps the latest answer; only "almost none" brings it to zero', () => {
+    expect(reserveFor('2026-11-16', est)).toBe(50_000);
+    expect(reserveFor('2026-11-30', est)).toBe(50_000);
+    expect(reserveFor('2026-11-16', [...est, { answeredOn: '2026-11-15', range: 'none' }])).toBe(0);
   });
   it('a newer answer replaces the older one', () => {
     expect(reserveFor('2026-11-16', [...est, { answeredOn: '2026-11-15', range: 'under200' }])).toBe(14_285);
+  });
+  it('the week the answer is about is deducted, and the days after it as they go by', () => {
+    const at = (d: string) => computeDay(plan, history(), est, d);
+    expect([at('2026-11-08').estimated, at('2026-11-09').estimated, at('2026-11-10').estimated, at(D11).estimated]).toEqual([0, 350_000, 400_000, 450_000]);
+    // (8,000 - 1,000 - 4,600 - 450 - 600) / 20 - 50 = 17.5 thousand
+    expect(at(D11).allowance).toBe(17_000);
+  });
+  it('a later answer about the same week replaces the forecast, in both directions', () => {
+    const now = (range: 'none' | '500to1000') => computeDay(empty, [], [...est, { answeredOn: '2026-11-15', range }], '2026-11-16').estimated;
+    expect(now('none')).toBe(350_000); // week 2-8 stays, week 9-15 was almost nothing
+    expect(now('500to1000')).toBe(350_000 + 7 * 107_142);
+  });
+  it('spending written down is not deducted on top of the estimate of the same week', () => {
+    const day = (txs: ReturnType<typeof tx>[], d = '2026-11-09') => computeDay(empty, txs, est, d);
+    const before = day([]).remaining;
+    expect(day([tx('2026-11-09', 50_000, 'manual')]).remaining).toBe(before);
+    expect(day([tx('2026-11-09', 80_000, 'manual')]).remaining).toBe(before - 30_000);
+    // 350,000 on Monday uses up the estimate of the whole week: nothing more is held or added until Sunday
+    const once = [tx('2026-11-09', 350_000, 'manual')];
+    expect([day(once, '2026-11-10').E, day(once, '2026-11-15').E, day(once, '2026-11-16').E]).toEqual([0, 0, 50_000]);
+    expect(day(once, '2026-11-16').S).toBe(700_000);
+  });
+  it('a kept bill is outside the estimate', () => {
+    const paid = tx('2026-11-09', 3_000_000, 'manual', { billId: 'rent' });
+    expect(computeDay(plan, [paid], est, '2026-11-10').estimated).toBe(400_000);
   });
 });
 

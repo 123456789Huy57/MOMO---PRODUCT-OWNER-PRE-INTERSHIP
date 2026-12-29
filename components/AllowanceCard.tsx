@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { vnd, type CardState } from '@/lib/engine';
+import { round1000, vnd, type CardState } from '@/lib/engine';
 import { track } from '@/lib/client';
 import { PlusIcon } from './ui';
 
@@ -32,7 +32,7 @@ const THEME: Record<CardState, { box: string; line: string; chip: string; track:
 export interface Carry { from: string; budget: number; goal: number; left: number }
 
 export interface CardData {
-  state: CardState; allowance: number; remaining: number; spentToday: number; D: number; date: string; tomorrow?: number | null; reviewOffer?: boolean;
+  state: CardState; allowance: number; remaining: number; spentToday: number; left: number; D: number; date: string; tomorrow?: number | null; reviewOffer?: boolean;
 }
 
 // What this person last saw today. After a payment the card starts from that amount, so the change is visible.
@@ -106,7 +106,8 @@ export default function AllowanceCard({ data, who = '', trackView = true, carry 
 
         {data.state === 'exhausted' && (
           <div className="flex flex-col gap-2.5">
-            <span className="font-display text-[20px] leading-7">Ngân sách tháng này đã dùng hết</span>
+            <span className="font-display text-[20px] leading-7">{data.left > 0 ? 'Phần còn lại chỉ đủ cho tiền mặt đã ước lượng' : 'Ngân sách tháng này đã dùng hết'}</span>
+            {data.left > 0 && <span className="num text-body">Còn {vnd(round1000(data.left))} cho {data.D} ngày, chưa có phần để tiêu thêm qua MoMo.</span>}
             <div className="flex flex-wrap gap-2">
               <Link href="/settings" className="flex h-9 items-center rounded-s bg-solid px-3 text-header-s font-bold text-white">Điều chỉnh ngân sách</Link>
               <Link href="/settings" className="flex h-9 items-center rounded-s border border-primary px-3 text-header-s font-bold text-pinkdeep">Giảm mục tiêu để dành</Link>

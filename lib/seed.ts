@@ -1,5 +1,5 @@
 import type { Stmt } from './db/client';
-import { RANGE_MIDPOINT } from './engine';
+import { reserveOf } from './engine';
 import { persona, PERSONAS } from './personas';
 
 /**
@@ -25,6 +25,6 @@ export function seedStatements(): Stmt[] {
   }
   insert('transactions', ['id', 'user_id', 'amount', 'type', 'source', 'merchant', 'category', 'bill_id', 'occurred_at'],
     people.flatMap((p) => p.txs.map((t) => [t.id, p.id, t.amount, t.type, t.source, t.merchant, t.category, t.billId, t.occurredAt])));
-  insert('weekly_estimates', ['user_id', 'answered_on', 'range', 'reserve_e'], people.flatMap((p) => p.estimates.map((e) => [p.id, e.answeredOn, e.range, Math.floor(RANGE_MIDPOINT[e.range] / 7)])));
+  insert('weekly_estimates', ['user_id', 'answered_on', 'range', 'reserve_e'], people.flatMap((p) => p.estimates.map((e) => [p.id, e.answeredOn, e.range, reserveOf(e.range)])));
   return out;
 }

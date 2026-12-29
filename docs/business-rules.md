@@ -13,9 +13,9 @@ Bảng tra cứu, lập ngày 24/12/2026 từ code và test đang có trong repo
 | BR06 | Không bao giờ hiện số âm. Tiêu quá thì báo đã dùng hết phần hôm nay | `lib/engine/allowance.ts` |
 | BR07 | Số tiền làm tròn xuống đến 1.000đ | `lib/engine/money.ts` |
 | BR08 | Tiêu quá hoặc tiêu ít hơn một ngày thì phần chênh chia đều cho các ngày còn lại | `lib/engine/allowance.ts` |
-| BR09 | Hết ngân sách tháng thì ngừng hiện số tiền mỗi ngày | `lib/engine/allowance.ts` |
+| BR09 | Hết ngân sách tháng, hoặc phần còn lại chỉ đủ cho tiền mặt đã ước lượng, thì ngừng hiện số tiền mỗi ngày | `lib/engine/allowance.ts` |
 | BR10 | Đổi ngân sách hoặc mục tiêu thì áp dụng từ hôm đó, các ngày đã qua giữ nguyên | `lib/engine/allowance.ts` |
-| BR11 | Tiền dự phòng mỗi ngày bằng mức giữa của khoảng đã chọn chia 7, dùng trong 7 ngày | `lib/engine/rules.ts` |
+| BR11 | Tiền ngoài MoMo của mỗi tuần là số lớn hơn giữa mức ước lượng của các ngày đã qua và khoản tự ghi. Mức mỗi ngày bằng mức giữa của khoảng đã chọn chia 7 | `lib/engine/offmomo.ts` |
 | BR12 | Chỉ mở cho người có từ 15 lần thanh toán qua MoMo trong 30 ngày gần nhất | `lib/engine/rules.ts` |
 | BR13 | Mục tiêu để dành tối đa bằng một nửa ngân sách | `lib/engine/rules.ts` |
 | BR14 | Dùng hết phần hôm nay từ 4 trong 7 ngày gần nhất thì gợi ý xem lại ngân sách | `lib/engine/allowance.ts` |
@@ -26,3 +26,39 @@ Bảng tra cứu, lập ngày 24/12/2026 từ code và test đang có trong repo
 - **BR10 khi tắt rồi thiết lập lại trong cùng tháng.** Các ngày đã qua giữ nguyên số. Hóa đơn giữ lựa chọn của lần đầu và không sửa được trong tháng đó.
 
 Kiểm chứng: `tests/api/months.test.ts`.
+
+## BR11 đổi ngày 29/12/2026
+
+Đề xuất, chờ Huy xác nhận. Có AI hỗ trợ tìm lỗi, viết rule và test.
+
+**Bài nộp.** Phần dự phòng chỉ làm giảm số của hôm nay. Hôm sau phần đó quay lại quỹ chung, nên tiền mặt không bao giờ được trừ. Người trả lời đúng mọi Chủ nhật và tiêu đúng số được cho vẫn vượt ngân sách 51,8% (tháng 11/2026, 6 triệu, mức 500.000đ đến 1 triệu) hoặc 16,9% (tháng 2/2027, 8 triệu, mức 200.000đ đến 500.000đ).
+
+**Rule mới.** Tuần tính từ thứ Hai đến Chủ nhật, chỉ lấy các ngày trong tháng.
+
+1. Câu trả lời tối Chủ nhật là số của tuần vừa hết, đồng thời là dự phòng cho tuần sau. Mỗi ngày bằng mức giữa của khoảng chia 7.
+2. Tiền ngoài MoMo của một tuần là số lớn hơn giữa mức ước lượng của các ngày đã qua và khoản người dùng tự ghi. Khoản trả hóa đơn đã giữ không nằm trong đây.
+3. Khoản tự ghi hôm nay lấy từ phần dự phòng của tuần này trước. Chỉ phần vượt mới trừ vào số hôm nay. Khi khoản tự ghi đã đủ mức của cả tuần thì ngừng giữ thêm.
+4. Bỏ qua câu hỏi thì dùng câu trả lời gần nhất. Chọn "Gần như không có" mới về 0đ. Trong bài nộp, bỏ qua là về 0đ.
+
+**Ví dụ tính tay cả tháng.** Tháng 12/2026, ngân sách 6 triệu, không để dành, không hóa đơn. Tiền mặt thật 50.000đ mỗi ngày, không ghi. Trả lời 200.000đ đến 500.000đ, lần đầu tối 6/12. Đơn vị: nghìn đồng.
+
+| Ngày | Cách tính | Mỗi ngày | Cộng dồn qua MoMo | Cộng dồn tiền mặt |
+|---|---|---|---|---|
+| 1 đến 6 | 6.000 ÷ 31, chưa biết có tiền mặt | 193 | 1.158 | 300 |
+| 7 | (6.000 − 1.158 − 300) ÷ 25 − 50 = 131,7 | 131 | 1.289 | 350 |
+| 8 đến 14 | phần còn lại chia đều, trừ 50 | 131 | 2.206 | 700 |
+| 15 đến 31 | tăng 1 vì mỗi ngày trước đều làm tròn xuống | 132 | 4.450 | 1.550 |
+
+Tổng 6.000, đúng ngân sách. Với rule cũ, cùng tháng này tiêu hết 7.500, vượt 25%.
+
+**Khi nào tiêu đúng số được cho thì không vượt ngân sách.** Cần đủ ba điều kiện: tiền mặt thật không quá mức giữa của khoảng đã chọn; câu trả lời đầu tiên có từ Chủ nhật đầu tháng hoặc trước đó; tiền mặt ước lượng cả tháng nằm trong ngân sách sau khi trừ để dành và hóa đơn. Ngoài các điều kiện này thì vẫn vượt:
+
+| Trường hợp (6 triệu nếu không ghi khác) | Vượt |
+|---|---|
+| Tiền mặt sát trần 500.000đ mỗi tuần, tháng 12 | 11,1% |
+| Tiền mặt sát trần 1 triệu mỗi tuần, tháng 12 | 18,4% |
+| Trả lời lần đầu ngày 15/11, các tuần trước đó app không biết | 6,7% |
+| Ngân sách 3 triệu, mức 500.000đ đến 1 triệu, tháng 12 | 29,9% |
+| Ngân sách 4 triệu, cùng mức | 2,4% |
+
+Trường hợp ngân sách nhỏ hơn tiền mặt, thẻ báo không còn phần mỗi ngày và không đưa ra số tiền. Kiểm chứng: `tests/unit/budget-invariant.test.ts`, `tests/api/cash.test.ts`.
