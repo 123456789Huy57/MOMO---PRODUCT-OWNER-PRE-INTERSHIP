@@ -202,6 +202,12 @@ describe('BR12 eligibility', () => {
     expect(isEligible([...fourteen, tx('2026-11-15', 10_000)], '2026-11-20')).toBe(true);
     expect(isEligible([...fourteen, tx('2026-11-15', 10_000, 'manual')], '2026-11-20')).toBe(false);
   });
+  it('counts day 30 back, not day 31, and not today', () => {
+    const fourteen = Array.from({ length: 14 }, (_, i) => tx(`2026-11-${String(i + 1).padStart(2, '0')}`, 10_000));
+    expect(isEligible([...fourteen, tx('2026-10-21', 10_000)], '2026-11-20')).toBe(true);
+    expect(isEligible([...fourteen, tx('2026-10-20', 10_000)], '2026-11-20')).toBe(false);
+    expect(isEligible([...fourteen, tx('2026-11-20', 10_000)], '2026-11-20')).toBe(false);
+  });
 });
 
 describe('BR13 savings goal at most half of the budget', () => {
