@@ -20,6 +20,17 @@ CI không có khóa Gemini. Phần rule được chấm lại thật ở mỗi l
 
 Prompt được khóa bằng mã băm trong `data/ai-eval/prompt.json`. Sửa prompt mà chưa chấm lại thì `npm run eval:check` báo lỗi. Mã băm không bao gồm model và `parse.ts`, hai phần này vẫn phải tự nhớ.
 
+## 6 câu trùng cụm từ với prompt
+
+Kiểm lại ngày 29/12/2026. Prompt có ví dụ cho số viết bằng chữ và khoản được trả lại. Có 14 câu Gemini đọc đúng mà rule sai, trong đó 6 câu dùng đúng cụm có trong prompt: "nửa triệu" (s037), "năm chục" (s038), "hai trăm" (s043), "một lít" (s045), "được trả lại" (s061), "hoàn tiền" (s062). Với 6 câu này, bộ thử không cho biết Gemini có hiểu cách viết mới hay không.
+
+| | Rule và Gemini | Chỉ rule |
+|---|---|---|
+| Cả 100 câu | 97 | 84 |
+| Bỏ 6 câu trùng cụm | 91 trên 94 | 84 trên 94 |
+
+Khoảng cách giảm từ 13 câu xuống 7 câu. Tính từ kết quả thô đã lưu, không gọi lại Gemini.
+
 ## Bộ câu khó
 
 Thêm ngày 25/12/2026, chấm ngày 29/12/2026. `data/ai-eval/hard.json` có 60 câu dễ làm sai: có ngày tháng, số trong tên món, tổng kèm chi tiết, chia tiền, giảm giá, rút tiền, câu cố tình điều khiển AI. Lệnh: `npm run eval:hard -- --kept`.
@@ -50,7 +61,7 @@ Rule đọc thay trong mọi trường hợp dưới đây. Người dùng vẫn
 | Cả ứng dụng gọi quá 12 lần mỗi phút hoặc 400 lần mỗi ngày | `limit_app` |
 | Không đếm được số lần gọi vì database lỗi | `limit_unavailable` |
 
-Lý do được ghi vào event `allowance_ai_parsed`. Dù AI hay rule đọc thì kết quả đều qua cùng một bước kiểm tra, và chỉ được lưu sau khi người dùng xác nhận.
+Lý do được ghi vào event `allowance_ai_parsed`. Từ 29/12/2026, màn ghi nhanh nói rõ câu được gửi tới Google khi Gemini đang bật, và nói câu được đọc trong ứng dụng khi Gemini tắt. Dù AI hay rule đọc thì kết quả đều qua cùng một bước kiểm tra, và chỉ được lưu sau khi người dùng xác nhận.
 
 ## Giới hạn số lần gọi
 

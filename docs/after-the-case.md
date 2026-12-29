@@ -25,7 +25,7 @@ Viết ngày 25/12/2026, có AI hỗ trợ viết code và tài liệu. Spec, RI
 
 ## Sửa lỗi và vận hành (25 đến 29/12/2026)
 
-Có AI hỗ trợ tìm lỗi, viết code, test và tài liệu. Công thức và 14 business rule không đổi. Mỗi lỗi dưới đây được tái hiện ở máy trước khi sửa. Chưa có log để biết bản đang chạy từng gặp lỗi nào.
+Có AI hỗ trợ tìm lỗi, viết code, test và tài liệu. Trong phần này công thức và 14 business rule không đổi. Phần sửa cách tính nằm ở mục sau. Mỗi lỗi dưới đây được tái hiện ở máy trước khi sửa. Chưa có log để biết bản đang chạy từng gặp lỗi nào.
 
 | Vấn đề | Trước | Sau | Kiểm chứng |
 |---|---|---|---|
@@ -45,6 +45,20 @@ Có AI hỗ trợ tìm lỗi, viết code, test và tài liệu. Công thức v�
 - **Không ghi khoản khi mất mạng.** Khoản gửi muộn có thể rơi sang ngày khác và làm sai con số chính. Đổi lại, người dùng phải nhớ ghi sau.
 - **Dữ liệu của người xem không tự xóa.** Ứng dụng không có câu xóa nào, nên bảng chỉ lớn thêm. Có giới hạn số bộ mỗi ngày và số giao dịch mỗi bộ.
 - **BR12 khi sang tháng.** Xem ghi chú trong `docs/business-rules.md`.
+
+## Sửa cách tính (29/12/2026)
+
+Có AI hỗ trợ tìm lỗi, viết code, test và tài liệu. Đây là đề xuất, chờ Huy xác nhận. Lý do và phương án bị loại ở `docs/decisions.md`.
+
+| Vấn đề | Trước | Sau | Kiểm chứng |
+|---|---|---|---|
+| Tiền nhà 3 triệu trả qua ngân hàng rồi tự ghi, ngày 5/12 | Hôm sau còn 15.000đ | 130.000đ | `tests/api/bills.test.ts` |
+| Trả lời đủ câu hỏi Chủ nhật, tiêu đúng số được cho, tháng 11, 6 triệu, mức 500.000đ đến 1 triệu | Vượt ngân sách 51,8% | Không vượt, khi đủ ba điều kiện trong `docs/business-rules.md` | `tests/unit/budget-invariant.test.ts` |
+| Hoàn 2 triệu cho món mua tuần trước | Còn 2.245.000đ cho riêng hôm đó | 427.000đ mỗi ngày | `tests/unit/rules.test.ts` |
+| Khoa vừa thiết lập ngày 11 | Bị nhắc tiêu quá mức ngay | Chỉ nhắc khi đủ 4 ngày sau khi thiết lập | `tests/api/start.test.ts` |
+| Hết ngân sách | Mất nút ghi khoản | Vẫn ghi được | `e2e/acceptance.spec.ts` |
+
+Thử làm hỏng code ở 14 chỗ: trước có 4 chỗ không test nào đỏ (30 ngày của BR12, 19 giờ của câu hỏi Chủ nhật, màn Vì sao cộng cả tháng trước, 5 giây chờ Gemini). Đã thêm test cho cả 4.
 
 ### Số đo ngày 29/12/2026
 
