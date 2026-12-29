@@ -8,7 +8,7 @@ export const GET = route('setup/suggestion', async () => {
   const ctx = await loadCtx();
   const month = ctx.today.slice(0, 7);
   const before = ctx.txs.filter((t) => vnDate(t.occurredAt) < ctx.today && vnDate(t.occurredAt).slice(0, 7) === month);
-  const paidBills = new Set(before.filter((t) => t.billId).map((t) => t.billId));
+  const paidBills = new Set(ctx.bills.filter((b) => before.filter((t) => t.billId === b.id).reduce((s, t) => s + spendingEffect(t), 0) > 0).map((b) => b.id));
   const old = ctx.plans.find((p) => p.month === month);
   const last = ctx.previous;
   const suggested = suggestBudget(ctx.txs, ctx.today);

@@ -298,3 +298,77 @@ test('Offline, a link keeps the person on the screen they are on', async ({ page
   await page.getByRole('link', { name: 'Tổng quan' }).click();
   await expect(page.getByText('Hôm nay bạn còn tiêu được')).toBeVisible();
 });
+
+/** Trang on 5 December with last month's budget. */
+async function fifthOfDecember(page: Page) {
+  await as(page, 'trang');
+  const go = (action: string) => page.request.post('/api/demo/clock', { data: { action } });
+  await go('next-month');
+  await page.request.post('/api/setup', { data: { from: 'previous', consent: true } });
+  for (let i = 0; i < 4; i++) await go('next-day');
+  return () => go('next-day');
+}
+
+test('A bill typed as a note is ticked in advance; the rent is not deducted twice', async ({ page }) => {
+  const nextDay = await fifthOfDecember(page);
+  await page.goto('/quick-add');
+  await page.getByRole('textbox').fill('tiền nhà 3tr ck');
+  await page.getByRole('button', { name: 'Đọc giúp tôi' }).click();
+  await expect(page.getByRole('radio', { name: /Tiền nhà, đã giữ/ })).toBeChecked();
+  await expect(page.getByText('Tiền này đã giữ sẵn nên số hôm nay không đổi.')).toBeVisible();
+  await page.getByRole('button', { name: /Thêm 1 khoản/ }).click();
+  await page.waitForURL('/');
+  expect((await state(page)).card.remaining).toBe(125_000);
+  await nextDay();
+  await page.goto('/');
+  await expect(page.getByText(money(130_000)).first()).toBeVisible();
+});
+
+test('"Đã trả" with the keyboard: links the row saved before, and the link can be taken off', async ({ page }) => {
+  const nextDay = await fifthOfDecember(page);
+  await page.request.post('/api/transactions/quick-add', { data: { amount: 3_000_000, method: 'bank' } });
+  await nextDay();
+  await page.goto('/');
+  await expect(page.getByText(money(15_000)).first()).toBeVisible(); // deducted twice, as before the change
+  const paid = page.getByRole('link', { name: 'Đã trả Tiền nhà' });
+  await paid.focus(); await page.keyboard.press('Enter');
+  const use = page.getByRole('button', { name: /Dùng khoản/ });
+  await expect(use).toBeVisible();
+  await use.focus(); await page.keyboard.press('Enter');
+  await page.waitForURL('/');
+  await expect(page.getByText(money(130_000)).first()).toBeVisible();
+  await page.getByRole('button', { name: 'Bỏ nối Tiền nhà' }).click();
+  await expect(page.getByText(money(15_000)).first()).toBeVisible();
+});
+
+test('"Đã trả" with another amount, and a part payment that is not finished', async ({ page }) => {
+  await as(page, 'trang');
+  await page.goto('/');
+  await page.getByRole('link', { name: 'Đã trả Điện' }).click();
+  const amount = page.getByRole('textbox', { name: 'Số tiền' });
+  await expect(amount).toHaveValue(money(400_000));
+  await amount.fill('200000');
+  await expect(page.getByRole('button', { name: 'Thêm khoản tiêu' })).toBeDisabled(); // paid in full or not?
+  await page.getByRole('radio', { name: 'Còn trả tiếp' }).check();
+  await expect(page.getByText(`Điện vẫn được giữ đủ ${money(400_000)}`)).toBeVisible();
+  await amount.fill('437000');
+  await expect(page.getByText(`${money(37_000)} chia đều cho các ngày còn lại từ ngày mai`)).toBeVisible();
+  await page.getByRole('button', { name: `Ghi đã trả ${money(437_000)}` }).click();
+  await page.waitForURL('/');
+  const s = await state(page);
+  expect(s.card.remaining).toBe(90_000);
+  expect(s.upcoming.map((b: { billId: string }) => b.billId)).toEqual(['net']);
+});
+
+test('Sunday: the sheet tells tomorrow’s amount before saving', async ({ page }) => {
+  await as(page, 'trang');
+  await page.request.post('/api/demo/clock', { data: { action: 'sunday-evening' } });
+  await page.goto('/sunday');
+  await page.getByRole('radio', { name: /200\.000đ đến 500\.000đ/ }).click();
+  await expect(page.getByRole('region', { name: 'Từ ngày mai' })).toContainText(`${money(46_000)} mỗi ngày`);
+  await page.getByRole('button', { name: 'Lưu' }).click();
+  await page.waitForURL('/');
+  await page.request.post('/api/demo/clock', { data: { action: 'next-day' } });
+  await page.goto('/');
+  await expect(page.getByText(money(46_000)).first()).toBeVisible();
+});

@@ -34,6 +34,23 @@ test('the card in its other states, the demo tools and a narrow screen', async (
   for (const s of ['/', '/calendar', '/quick-add', '/settings']) { await page.goto(s); await check(page, `320 px ${s}`); }
 });
 
+test('bills and the weekly estimate: a note that looks like a bill, a part payment, "Đã trả", a linked bill', async ({ page }) => {
+  await as(page, 'trang');
+  const post = (path: string, data: object) => page.request.post(path, { data });
+  await page.goto('/quick-add');
+  await page.getByRole('textbox').fill('tiền điện 400k, tiền mạng 100k');
+  await page.getByRole('button', { name: 'Đọc giúp tôi' }).click();
+  await page.getByRole('radio', { name: /Internet, đã giữ/ }).check();
+  await expect(page.getByText('Internet đã trả đủ chưa?')).toBeVisible();
+  await check(page, 'bill choice');
+  await post('/api/transactions/quick-add', { items: [{ label: 'tiền điện', amount: 400_000 }, { label: 'mạng', amount: 200_000, billId: 'net' }] });
+  await page.goto('/'); await expect(page.getByRole('button', { name: 'Bỏ nối Internet' })).toBeVisible(); await check(page, 'linked bill');
+  await page.goto('/quick-add?bill=power'); await expect(page.getByText('Bạn đã ghi khoản này rồi?')).toBeVisible(); await check(page, 'paid bill sheet');
+  await post('/api/demo/clock', { action: 'sunday-evening' }); await post('/api/estimates', { range: '500to1000' }); await post('/api/demo/clock', { action: 'next-day' });
+  await page.goto('/'); await expect(page.getByText('Phần còn lại chỉ đủ cho tiền mặt đã ước lượng')).toBeVisible(); await check(page, 'estimate takes the rest');
+  await page.goto('/explain'); await check(page, 'explain with an estimate');
+});
+
 test('keyboard: Tab stays in a sheet, Escape closes it, the focus goes back', async ({ page }) => {
   await as(page, 'trang');
   await page.goto('/try');

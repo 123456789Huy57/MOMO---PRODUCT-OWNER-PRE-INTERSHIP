@@ -1,6 +1,7 @@
 import type { CardState, DayResult, Plan, Transaction, WeeklyEstimate } from './types';
 import { floor1000 } from './money';
 import { addDays, daysInMonth, daysLeft, monthOf, vnDate } from './time';
+import { paidByBill } from './bills';
 import { isOwnNote, offMomo } from './offmomo';
 import { isKeptBillPayment, spendingEffect } from './rules';
 
@@ -45,10 +46,8 @@ export function lastPlanChange(plan: Plan): string | undefined {
 
 /** Kept bills that have not been paid before the given date. */
 export function unpaidBills(plan: Plan, txs: Transaction[], before: string) {
-  const paid = new Set(
-    txs.filter((t) => t.billId && vnDate(t.occurredAt) < before && inMonth(t, plan.month)).map((t) => t.billId),
-  );
-  return plan.bills.filter((b) => b.kept && !paid.has(b.billId));
+  const paid = paidByBill(plan, txs, before);
+  return plan.bills.filter((b) => b.kept && !((paid.get(b.billId) ?? 0) > 0));
 }
 
 /**

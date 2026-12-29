@@ -39,7 +39,16 @@ Khóa chính chặn việc ghi trùng, nên mã được đặt theo khóa mà t
 | `<người>:p:<khóa>` | Một lần thanh toán |
 | `<người>:m:<khóa>:<số thứ tự>` | Một khoản trong một lần ghi nhanh. Cả danh sách nằm trong một câu INSERT |
 | `<người>:r:<mã gốc>` | Dòng đảo khi hoàn tác. Dòng gốc giữ nguyên, dòng đảo là tiền hoàn cùng thời điểm (BR02) |
-| `<người>:o:<mã gốc>` | Đánh dấu "không phải chi tiêu" trên một khoản có sẵn của persona |
+| `<người>:o:<mã gốc>` | Bản sao mang dấu của người dùng, đứng thay khoản gốc: "không phải chi tiêu", hoặc nối với hóa đơn (từ 29/12/2026) |
+
+## Nối khoản chi với hóa đơn (29/12/2026)
+
+Cột `transactions.bill_id` có từ bản đầu nhưng trước ngày này chưa được ghi. Không đổi bảng.
+
+- Ghi khoản mới kèm hóa đơn: `bill_id` nằm ngay trên dòng đó. Nối hoặc bỏ nối khoản đã có: ghi vào bản sao `:o:`.
+- Dòng hoàn tác lấy hóa đơn theo dòng gốc, không theo cột của chính nó. Bản trước 29/12 ghi dòng hoàn tác không có `bill_id`.
+- Bản trước đọc dữ liệu mới: bỏ qua `bill_id` và bản sao của khoản tự thêm, nên quay về cách tính cũ, không báo lỗi.
+- Hai tab cùng trả một hóa đơn: transaction khóa dòng `users`, đếm lại số dòng giao dịch và số dòng có `bill_id`. Khác với lúc đọc thì cả transaction bị hủy, app đọc lại và quyết định lại. Đã thử câu lệnh này trên Postgres 16 ở máy với hai phiên chồng nhau: có khóa thì một dòng, bỏ khóa thì hai dòng. Test tự động chạy trên PGlite, mỗi lúc một transaction, nên chỉ kiểm phần quyết định lại. Chưa thử trên Neon.
 
 ## Lúc khởi động
 

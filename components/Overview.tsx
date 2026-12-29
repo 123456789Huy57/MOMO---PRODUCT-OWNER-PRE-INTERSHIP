@@ -16,7 +16,8 @@ export interface State {
   eligible: boolean;
   carry: Carry | null;
   month: { budget: number; goal: number; spent: number; estimated: number } | null;
-  upcoming: { name: string; dueDay: number; amount: number }[];
+  upcoming: { billId: string; name: string; dueDay: number; amount: number }[];
+  paidBills: { id: string; name: string; amount: number; at: string }[];
   week: { date: string; day: number; label: string; allowance: number | null; today: boolean }[];
   recent: { id: string; merchant: string; amount: number; type: string; at: string; counted: boolean; undone: boolean; canUndo: boolean }[];
   goodNews: number | null;
@@ -49,6 +50,14 @@ export default function Overview({ initial = null }: { initial?: State | null })
     setUndoing(true);
     try { await api('/api/transactions/reverse', { method: 'POST', json: { ids } }); await load(); setFlash({ text: ids.length > 1 ? `Đã hoàn tác ${ids.length} khoản` : 'Đã hoàn tác', undo: [] }); }
     catch (e) { setFlash({ text: (e as Error).message, undo: ids }); }
+    setUndoing(false);
+  }
+
+  /** BR05: the row stays as ordinary spending and the bill is held again. */
+  async function unlink(b: { id: string; name: string }) {
+    setUndoing(true);
+    try { await api(`/api/transactions/${encodeURIComponent(b.id)}`, { method: 'PATCH', json: { billId: null } }); await load(); setFlash({ text: `Đã bỏ nối. ${b.name} được giữ tiền lại, khoản kia tính là chi tiêu.`, undo: [] }); }
+    catch (e) { setFlash({ text: (e as Error).message, undo: [] }); }
     setUndoing(false);
   }
 
@@ -149,9 +158,15 @@ export default function Overview({ initial = null }: { initial?: State | null })
                   </div>
                 </div>
                 {s.upcoming.map((b) => (
-                  <div key={b.name} className="flex items-center gap-2.5 rounded-s bg-page px-3 py-2.5">
-                    <span className="flex-1 text-body">{b.name}, ngày {b.dueDay}</span>
-                    <span className="num text-body font-semibold">{vnd(b.amount)} đã giữ sẵn</span>
+                  <div key={b.billId} className="flex items-center gap-2.5 rounded-s bg-page pl-3">
+                    <span className="flex flex-1 flex-col py-2 text-body">{b.name}, ngày {b.dueDay}<span className="num text-desc text-hint">Đã giữ sẵn {vnd(b.amount)}</span></span>
+                    <Link href={`/quick-add?bill=${b.billId}`} aria-label={`Đã trả ${b.name}`} className="flex min-h-11 items-center px-3 text-header-s font-semibold text-pinkdeep">Đã trả</Link>
+                  </div>
+                ))}
+                {s.paidBills.map((b) => (
+                  <div key={b.id} className="flex items-center gap-2.5 rounded-s bg-page pl-3">
+                    <span className="flex flex-1 flex-col py-2 text-body">{b.name}, đã trả<span className="num text-desc text-hint">{vnd(b.amount)}, {timeVN(b.at).slice(6).replace('-', '/')}</span></span>
+                    <button type="button" disabled={undoing} onClick={() => unlink(b)} aria-label={`Bỏ nối ${b.name}`} className="min-h-11 px-3 text-header-s font-semibold text-pinkdeep">Bỏ nối</button>
                   </div>
                 ))}
               </Section>

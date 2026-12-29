@@ -20,9 +20,9 @@ export const POST = route('transactions/reverse', async (req: Request) => {
   const left = (ctx: Ctx) => wanted.filter((id) => !ctx.txs.some((t) => t.id === reversalId(uid, id)));
   const rows = left(ctx).map((id) => {
     const t = ctx.txs.find((x) => x.id === id) ?? fail('not_found');
-    if (t.type !== 'manual' || t.source !== 'manual' || t.billId) fail('not_reversible');
+    if (t.type !== 'manual' || t.source !== 'manual') fail('not_reversible');
     if (vnDate(t.occurredAt) !== ctx.today) fail('too_late');
-    return { ...t, id: reversalId(uid, id), type: 'refund' as const, merchant: `Hoàn tác: ${t.merchant}` };
+    return { ...t, id: reversalId(uid, id), type: 'refund' as const, merchant: `Hoàn tác: ${t.merchant}`, notSpending: false };
   });
   if (rows.length === 0) return today(ctx);
   try {

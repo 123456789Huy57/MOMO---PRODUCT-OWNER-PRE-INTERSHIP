@@ -9,7 +9,7 @@ Bảng tra cứu, lập ngày 24/12/2026 từ code và test đang có trong repo
 | BR02 | Tiền hoàn trừ vào khoản đã tiêu trước đó trong ngày nhận. Phần còn dư chia đều cho các ngày còn lại, kể cả hôm nay | `lib/engine/allowance.ts` |
 | BR03 | Chuyển tiền cho người khác tính là chi tiêu, trừ khi người dùng đánh dấu không phải | `lib/engine/rules.ts` |
 | BR04 | Trả bằng Ví Trả Sau vẫn là chi tiêu. Hạn mức trả sau không được cộng vào ngân sách | `lib/engine/rules.ts` |
-| BR05 | Hóa đơn định kỳ đã giữ tiền từ trước thì khi trả không bị trừ thêm lần nữa | `lib/engine/rules.ts` |
+| BR05 | Hóa đơn định kỳ đã giữ tiền từ trước thì khi trả không bị trừ thêm lần nữa. Khoản trả ngoài app phải được nối với hóa đơn | `lib/engine/rules.ts`, `lib/engine/bills.ts` |
 | BR06 | Không bao giờ hiện số âm. Tiêu quá thì báo đã dùng hết phần hôm nay | `lib/engine/allowance.ts` |
 | BR07 | Số tiền làm tròn xuống đến 1.000đ | `lib/engine/money.ts` |
 | BR08 | Tiêu quá hoặc tiêu ít hơn một ngày thì phần chênh chia đều cho các ngày còn lại | `lib/engine/allowance.ts` |
@@ -74,3 +74,22 @@ Trường hợp ngân sách nhỏ hơn tiền mặt, thẻ báo không còn ph�
 - Khoản tiêu sau khi nhận hoàn được trừ đủ: tiêu 60.000đ thì còn 367.000đ, tiêu 1 triệu thì hết phần hôm nay.
 
 Prototype không có màn hoàn tiền và bảng giao dịch không lưu khoản hoàn thuộc giao dịch nào, nên rule dựa vào thứ tự trong ngày. Hệ thống thật có mã giao dịch gốc thì nên dùng mã đó. Kiểm chứng: `tests/unit/rules.test.ts`.
+
+## BR05 bổ sung ngày 29/12/2026
+
+Đề xuất, chờ Huy xác nhận. Rule của bài nộp không đổi, nhưng app chưa có cách nào để người dùng nói "khoản này là tiền nhà". Trả 3 triệu tiền nhà qua ngân hàng ngày 5/12 rồi tự ghi thì hôm sau thẻ còn 15.000đ, vì 3 triệu bị trừ và 3 triệu vẫn được giữ. Số đúng là (8.000 − 1.000 − 3.000 − 600) ÷ 26 = 130.000đ.
+
+| Tình huống | App làm gì |
+|---|---|
+| Ghi một khoản giống tên và lệch không quá 20% số tiền của một hóa đơn đang giữ | Chọn sẵn "Tiền nhà, đã giữ 3.000.000đ", người dùng thấy và đổi được trước khi lưu |
+| Chỉ giống tên, hoặc chỉ đúng số tiền | Hiện lựa chọn, không chọn sẵn |
+| Giống từ hai hóa đơn trở lên | Liệt kê hết, không chọn sẵn |
+| Trả dưới 80% số đã giữ | Hỏi "Đã trả đủ" hay "Còn trả tiếp". Còn trả tiếp thì khoản đó là chi tiêu thường, hóa đơn vẫn được giữ đủ |
+| Trả lệch số đã giữ | Phần lệch tính từ ngày mai |
+| Đã lỡ ghi từ trước, kể cả chuyển tiền qua MoMo | Bấm Đã trả ở dòng hóa đơn, app đưa ra khoản đã ghi để nối. Số của các ngày sau khoản đó được tính lại |
+| Nối nhầm | Bỏ nối: hóa đơn được giữ lại, khoản kia thành chi tiêu thường |
+| Hoàn tác khoản đã nối trong ngày | Hóa đơn được giữ lại |
+| Hóa đơn đã trả rồi, trả lần nữa từ tab khác | Bị từ chối |
+| Khoản chuyển đang đánh dấu "không phải chi tiêu" | Nối thì bỏ dấu đó. Đang nối thì không đánh dấu được |
+
+Kiểm chứng: `tests/unit/bills.test.ts`, `tests/api/bills.test.ts`.

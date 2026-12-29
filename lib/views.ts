@@ -1,7 +1,7 @@
 import type { Ctx } from './data';
 import { db, today } from './data';
 import {
-  addDays, computeDay, dayOfMonth, isEligible, lastPlanChange, monthEnd, monthHistory, offerBudgetReview, spendingEffect,
+  addDays, computeDay, dayOfMonth, isEligible, lastPlanChange, monthEnd, monthHistory, offerBudgetReview, savedLike, spendingEffect,
   tomorrowEstimate, unpaidBills, vnDate, weekday, RANGE_MIDPOINT,
 } from './engine';
 import { reversedBy } from './ledger';
@@ -26,7 +26,7 @@ export function overview(ctx: Ctx) {
   const recent = ctx.txs.filter((x) => !reversedBy(x.id)).slice(-5).reverse().map((x) => ({
     id: x.id, merchant: x.merchant || 'Giao dịch', amount: x.amount, type: x.type, at: x.occurredAt,
     counted: spendingEffect(x) !== 0 && !undone.has(x.id), notSpending: !!x.notSpending, undone: undone.has(x.id),
-    canUndo: x.type === 'manual' && x.source === 'manual' && !x.billId && vnDate(x.occurredAt) === ctx.today && !undone.has(x.id),
+    canUndo: x.type === 'manual' && x.source === 'manual' && vnDate(x.occurredAt) === ctx.today && !undone.has(x.id),
   }));
   const isSunday = weekday(ctx.today) === 0;
   const hour = Number(new Date(ctx.now.getTime() + 7 * 3600000).toISOString().slice(11, 13));
@@ -44,7 +44,11 @@ export function overview(ctx: Ctx) {
     carry: carryOver(ctx),
     eligible: isEligible(ctx.txs, ctx.today),
     month: ctx.plan ? { budget: ctx.plan.budget, goal: ctx.plan.goal, spent: spentMonth + t.estimated, estimated: t.estimated } : null,
-    upcoming: upcoming.map((b) => ({ name: b.name, dueDay: b.dueDay, amount: b.amount })),
+    upcoming: upcoming.map((b) => ({
+      ...b, id: b.billId, // the engine matches bills in the browser too, so it gets the whole bill
+      found: savedLike(b, ctx.txs, ctx.today.slice(0, 7)).filter((x) => !undone.has(x.id)).map((x) => ({ id: x.id, merchant: x.merchant, amount: x.amount, at: x.occurredAt })),
+    })),
+    paidBills: ctx.plan ? monthTx.filter((x) => x.linked && !undone.has(x.id)).map((x) => ({ id: x.id, name: ctx.plan!.bills.find((b) => b.billId === x.billId)?.name ?? x.merchant, amount: x.amount, at: x.occurredAt })) : [],
     week,
     recent,
     sundayPrompt: !!ctx.plan && isSunday && hour >= 19 && !answeredToday && !ctx.sundayOptOut,

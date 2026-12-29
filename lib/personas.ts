@@ -9,7 +9,7 @@ export type PersonaId = (typeof PERSONAS)[number];
 export const isPersona = (v: unknown): v is PersonaId => (PERSONAS as readonly unknown[]).includes(v);
 
 /** A row of the transactions table, as the app uses it. */
-export type LedgerTx = Transaction & { merchant: string; category: string };
+export type LedgerTx = Transaction & { merchant: string; category: string; /** The visitor linked it to a bill, so the visitor can take the link off. */ linked?: boolean };
 export interface Bill { id: string; payee: string; due_day: number; amount: number }
 export interface StoredPlan { month: string; budget: number; goal: number; status: 'active' | 'off'; bills: { id: string; amount: number; kept: boolean }[]; past: { changedOn: string; budget: number; goal: number }[] }
 export interface Persona {

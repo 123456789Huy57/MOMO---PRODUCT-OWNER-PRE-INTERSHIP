@@ -15,8 +15,8 @@ export interface Ctx {
   visitor: Visitor;
   /** Whether this visitor already has a row in the database. */
   stored: boolean;
-  /** Transactions this visitor added. */
-  added: number;
+  /** Transactions this visitor added, and how many of the rows name a bill. */
+  added: number; linked: number;
   name: string; note: string;
   goodnewsOptOut: boolean; sundayOptOut: boolean;
   now: Date;
@@ -40,7 +40,7 @@ const reads = (uid: string): Stmt[] => [
   'SELECT id, month, budget_b, goal_g, status FROM allowance_plans WHERE user_id = $1',
   `SELECT plan_id, bill_id, amount, kept FROM planned_bills WHERE ${MINE}`,
   `SELECT plan_id, changed_on, budget_b, goal_g FROM plan_versions WHERE ${MINE}`,
-  'SELECT id, amount, type, source, merchant, category, not_spending, occurred_at FROM transactions WHERE user_id = $1',
+  'SELECT id, amount, type, source, merchant, category, not_spending, bill_id, occurred_at FROM transactions WHERE user_id = $1',
   'SELECT answered_on, range FROM weekly_estimates WHERE user_id = $1',
   `SELECT name, props->>'demo_date' AS date, props->>'amount_saved' AS saved FROM events WHERE user_id = $1 AND name IN ('allowance_goodnews_sent', 'allowance_setup_completed')`,
 ].map((sql) => ({ sql, params: [uid] }));
@@ -70,12 +70,19 @@ function assemble(visitor: Visitor, rows: Row[][] | null): Ctx {
 
   const added = own.map((r): LedgerTx => ({
     id: String(r.id), amount: num(r.amount), type: r.type as LedgerTx['type'], source: r.source as LedgerTx['source'],
-    merchant: String(r.merchant), category: String(r.category), notSpending: r.not_spending === true, billId: null, occurredAt: new Date(r.occurred_at as string).toISOString(),
+    merchant: String(r.merchant), category: String(r.category), notSpending: r.not_spending === true, billId: r.bill_id ? strip(r.bill_id) : null, occurredAt: new Date(r.occurred_at as string).toISOString(),
   })).sort((a, b) => byTime(a, b) || (a.id < b.id ? -1 : 1));
-  // A mark on a persona's own row is stored as a copy named <uid>:o:<id>, which stands in for it.
-  const mark = `${visitor.uid}:o:`;
-  const marks = new Map(added.filter((t) => t.id.startsWith(mark)).map((t) => [t.id.slice(mark.length), t.notSpending]));
-  const txs = [...base.txs.map((t) => (marks.has(t.id) ? { ...t, notSpending: marks.get(t.id) } : t)), ...added.filter((t) => !t.id.startsWith(mark))];
+  // A mark on a row (not spending, or paid a bill) is stored as a copy named <uid>:o:<id>, which stands in for it.
+  const mark = markId(visitor.uid ?? '', '');
+  const marks = new Map(added.filter((t) => t.id.startsWith(mark)).map((t) => [t.id.slice(mark.length), t]));
+  const marked = [...base.txs, ...added.filter((t) => !t.id.startsWith(mark))].map((t) => {
+    const m = marks.get(t.id);
+    return m ? { ...t, notSpending: m.notSpending, billId: m.billId, linked: !!m.billId } : t.billId && t.id.startsWith(`${visitor.uid}:`) ? { ...t, linked: true } : t;
+  });
+  // A reversal belongs to the bill of the row it cancels, whatever its own bill_id says: the version before
+  // 29/12/2026 wrote reversals without one, and a bill whose payment was undone must be held again.
+  const billOf = new Map(marked.map((t) => [t.id, t.billId ?? null]));
+  const txs = marked.map((t) => { const undone = visitor.uid && t.id.startsWith(`${visitor.uid}:r:`) ? t.id.slice(visitor.uid.length + 3) : null; return undone ? { ...t, billId: billOf.get(undone) ?? null, linked: false } : t; });
 
   // The first set-up of a month. A plan that comes with the persona started when the persona agreed to it.
   const consent = user ? user.consent_at : base.consentAt;
@@ -91,7 +98,7 @@ function assemble(visitor: Visitor, rows: Row[][] | null): Ctx {
 
   const answered = answers.map((e) => ({ answeredOn: String(e.answered_on), range: e.range as EstimateRange }));
   return {
-    visitor, stored: !!user, added: own.length, name: base.name, note: base.note,
+    visitor, stored: !!user, added: own.length, linked: own.filter((r) => r.bill_id !== null && r.bill_id !== undefined).length, name: base.name, note: base.note,
     goodnewsOptOut: user?.goodnews_opt_out === true, sundayOptOut: user?.sunday_opt_out === true,
     now, today, plans: all, bills: base.bills,
     plan: current ? planOf(current) : null,
@@ -125,6 +132,8 @@ export async function openForWrite(req: Request, rows = 0): Promise<Writer> {
 }
 
 const PLAN_ID = '(SELECT id FROM allowance_plans WHERE user_id = $1 AND month = $2)';
+/** Id of the copy that carries a mark. */
+export const markId = (uid: string, id: string) => `${uid}:o:${id}`;
 export const billRow = (uid: string, id: string) => `${uid}:${id}`;
 
 /** The visitor's own copy of the persona's settings, bills and plan. Does nothing when it is already there. */
