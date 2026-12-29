@@ -1,6 +1,6 @@
 # Quyết định sau bài nộp, và những việc cố ý không làm
 
-Viết ngày 29/12/2026, có AI hỗ trợ. **Các quyết định 1 đến 4 là đề xuất, chờ Huy xác nhận.** Quyết định của bài nộp (RICE, chỉ hiện số sau khi trả, không hiện số âm) không đổi.
+Đề xuất sau bài nộp, viết ngày 29/12/2026, có AI hỗ trợ. Quyết định của bài nộp (RICE, chỉ hiện số sau khi trả, không hiện số âm) không đổi.
 
 ## 1. Khoản trả ngoài app được nối với hóa đơn, người dùng xác nhận (BR05)
 
@@ -8,7 +8,7 @@ Viết ngày 29/12/2026, có AI hỗ trợ. **Các quyết định 1 đến 4 l�
 
 | Phương án | Được | Mất |
 |---|---|---|
-| **Gợi ý, người dùng thấy và đổi được** | Sai thì người dùng sửa được ngay | Thêm một lựa chọn mỗi lần trả hóa đơn |
+| **Gợi ý, chỉ chọn sẵn khi câu ghi đúng là tên hóa đơn** | Không chắc thì để người dùng chọn | Thêm một lựa chọn mỗi lần trả hóa đơn |
 | Tự nối, không hỏi | Không thêm bước | Nối nhầm thì tiền nhà hết được giữ, người dùng tiêu dư 3 triệu |
 | Để Gemini đoán | Hiểu nhiều cách viết hơn | Không giải thích được, và câu ghi phải gửi đi |
 

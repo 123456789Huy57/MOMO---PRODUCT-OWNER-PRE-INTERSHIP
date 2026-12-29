@@ -35,7 +35,7 @@ So nhóm có tính năng với nhóm đối chứng đang dùng Lập ngân sác
 | Giới hạn: tỉ lệ dùng Ví Trả Sau | Số người có từ một khoản `paylater` ÷ số người trong nhóm, trong 28 ngày | `transactions` | Đề xuất: thấp hơn quá 2% thì dừng để xem lại |
 | Giới hạn: thanh toán thành công [Bài nộp] | Số lần thành công ÷ số lần bấm xác nhận | Hệ thống thanh toán | Không giảm quá 0,2 điểm phần trăm |
 
-- Mức 2% là đề xuất, chờ Huy xác nhận. Chưa có số nền để biết nhóm thử cần bao nhiêu người mới thấy được chênh lệch này.
+- Chưa có số nền cho mức 2%, nên chưa biết nhóm thử cần bao nhiêu người mới thấy được chênh lệch này.
 - "Cuối tháng trong ngân sách" chỉ thấy được khoản MoMo biết. Người bỏ ghi tiền mặt trông như tiêu ít. Phải xem kèm tỉ lệ chi tiêu MoMo thấy được (`coverage_share` trong `allowance_explain_opened`).
 
 ## Rủi ro lớn nhất

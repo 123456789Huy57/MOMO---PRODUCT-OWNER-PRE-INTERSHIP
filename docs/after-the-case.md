@@ -48,7 +48,7 @@ Có AI hỗ trợ tìm lỗi, viết code, test và tài liệu. Trong phần n�
 
 ## Sửa cách tính (29/12/2026)
 
-Có AI hỗ trợ tìm lỗi, viết code, test và tài liệu. Đây là đề xuất, chờ Huy xác nhận. Lý do và phương án bị loại ở `docs/decisions.md`.
+Có AI hỗ trợ tìm lỗi, viết code, test và tài liệu. Lý do và phương án bị loại ở `docs/decisions.md`.
 
 | Vấn đề | Trước | Sau | Kiểm chứng |
 |---|---|---|---|
