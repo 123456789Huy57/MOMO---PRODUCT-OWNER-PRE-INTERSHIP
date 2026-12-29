@@ -129,7 +129,7 @@ export default function Pay() {
         <PrimaryButton net onClick={() => send({ merchant, amount, type: source, simulateSlowEngine: slow })} disabled={busy || amount <= 0}>{busy ? 'Đang thanh toán...' : 'Xác nhận thanh toán'}</PrimaryButton>
         <label className="flex items-center gap-2 text-desc text-hint">
           <input type="checkbox" checked={slow} onChange={() => setSlow(!slow)} className="h-6 w-6 shrink-0 accent-primary" />
-          Demo: giả lập engine chậm 600 ms để thử NFR03
+          Demo: giả lập phần tính chậm 600 ms, màn hình thành công vẫn hiện nhưng không có số còn lại
         </label>
       </div>
     </main>

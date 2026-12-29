@@ -215,6 +215,10 @@ describe('BR13 savings goal at most half of the budget', () => {
     expect(validateGoal(8_000_000, 4_000_000)).toBeNull();
     expect(validateGoal(8_000_000, 4_000_001)).not.toBeNull();
   });
+  it('refuses a budget above 1,000,000,000đ', () => {
+    expect(validateGoal(1_000_000_000, 0)).toBeNull();
+    expect(validateGoal(1_000_000_001, 0)).not.toBeNull();
+  });
 });
 
 describe('NFR05 day boundaries in Asia/Ho_Chi_Minh', () => {
@@ -235,6 +239,10 @@ describe('Card states', () => {
     expect(computeDay(plan, history(), [], D11).state).toBe('normal');
     expect(computeDay(plan, [...history(), tx(D11, 75_000)], [], D11).state).toBe('low');
     expect(computeDay(null, [], [], D11).state).toBe('notsetup');
+  });
+  it('low starts just under 20% of 90,000đ', () => {
+    const left = (spent: number) => computeDay(plan, [...history(), tx(D11, spent)], [], D11).state;
+    expect([left(72_000), left(73_000), left(89_000), left(90_000)]).toEqual(['normal', 'low', 'low', 'usedup']);
   });
   it('the used-up card names tomorrow’s amount', () => {
     expect(tomorrowEstimate(plan, [...history(), tx(D11, 130_000)], [], D11)).toBe(87_000);

@@ -65,9 +65,13 @@ export function isEligible(txs: Transaction[], today: string, min = 15): boolean
   return n >= min;
 }
 
+/** Far above any household budget; it only stops a slip of the finger. */
+export const MAX_BUDGET = 1_000_000_000;
+
 /** BR13: the savings goal cannot exceed half of the monthly budget. */
 export function validateGoal(budget: number, goal: number): string | null {
   if (!Number.isInteger(budget) || budget <= 0) return 'Ngân sách phải lớn hơn 0';
+  if (budget > MAX_BUDGET) return 'Ngân sách tối đa 1 tỷ đồng mỗi tháng';
   if (!Number.isInteger(goal) || goal < 0) return 'Mục tiêu để dành không hợp lệ';
   if (goal > budget / 2) return 'Mục tiêu để dành tối đa bằng một nửa ngân sách';
   return null;

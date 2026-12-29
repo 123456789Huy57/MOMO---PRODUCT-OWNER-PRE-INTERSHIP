@@ -137,7 +137,7 @@ export default function AllowanceCard({ data, who = '', trackView = true, carry 
           </div>
         )}
 
-        {(data.state === 'normal' || data.state === 'low' || data.state === 'usedup') && (
+        {data.state !== 'notsetup' && (
           <div className="flex flex-wrap items-center justify-between gap-y-1 border-t pt-2" style={{ borderColor: t.line }}>
             <Link href="/explain" className="flex min-h-9 items-center whitespace-nowrap text-header-s font-semibold underline underline-offset-4">Vì sao là con số này?</Link>
             <Link href="/quick-add" className={`press flex min-h-9 items-center gap-1 whitespace-nowrap rounded-s px-2 text-header-s font-semibold ${t.btn}`}>

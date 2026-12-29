@@ -47,7 +47,7 @@ export default function ExplainPage() {
       {x && x.state === 'notsetup' && <p className="p-4 text-body">Bạn chưa thiết lập tiền tiêu hôm nay cho tháng này.</p>}
       {x && x.state !== 'notsetup' && (
         <div className="flex flex-col gap-3 px-4 pt-2">
-          <p className="text-body">Mỗi sáng, MoMo lấy phần ngân sách còn lại sau khi giữ riêng tiền để dành và hóa đơn sắp tới, rồi chia đều cho số ngày còn lại trong tháng.</p>
+          <p className="text-body">Mỗi sáng, MoMo lấy phần ngân sách còn lại sau khi giữ riêng tiền để dành và hóa đơn sắp tới, rồi chia đều cho số ngày còn lại trong tháng. Số này tính theo ngân sách bạn đặt, không phải số dư ví.</p>
           <Section label="Cách tính sáng nay" className="py-1.5">
             {rows.map((r) => (
               <div key={r.label} className="grid grid-cols-[20px_1fr_auto] items-center gap-x-2 border-b border-line py-2.5">
