@@ -1,0 +1,54 @@
+{
+  "note": "Rules only, 60 hard synthetic sentences. Gemini has not been scored on this set. The same AI assistant wrote the sentences and the rules, so the set is not independent.",
+  "runs": {
+    "rule_hien_tai": {
+      "run_at": "2026-12-29",
+      "work": {
+        "cases": 31,
+        "exact": 7,
+        "wilson95_pct": [
+          11.4,
+          39.8
+        ],
+        "wrong_amounts_shown": 28,
+        "missed": 5,
+        "exact_by_group": {
+          "date": "0/4",
+          "time": "1/2",
+          "name-number": "2/5",
+          "count": "0/3",
+          "total": "0/2",
+          "discount": "0/2",
+          "split": "0/2",
+          "unit-price": "0/2",
+          "not-spending": "0/4",
+          "instruction": "1/2",
+          "mixed": "3/3"
+        }
+      },
+      "kept": {
+        "cases": 29,
+        "exact": 6,
+        "wilson95_pct": [
+          9.8,
+          38.4
+        ],
+        "wrong_amounts_shown": 29,
+        "missed": 4,
+        "exact_by_group": {
+          "date": "0/5",
+          "time": "1/2",
+          "name-number": "1/4",
+          "count": "2/3",
+          "total": "0/2",
+          "discount": "0/2",
+          "split": "0/1",
+          "unit-price": "0/1",
+          "not-spending": "0/4",
+          "instruction": "0/2",
+          "mixed": "2/3"
+        }
+      }
+    }
+  }
+}

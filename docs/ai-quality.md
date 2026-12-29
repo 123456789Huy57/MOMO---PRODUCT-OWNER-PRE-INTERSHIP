@@ -18,6 +18,25 @@ Số cụ thể nằm trong `data/ai-eval/thresholds.json`. Lệnh kiểm tra l�
 
 CI không có khóa Gemini. Phần rule được chấm lại thật ở mỗi lần push. Phần có Gemini chỉ được đối chiếu với **kết quả đã lưu của lần chấm gần nhất**, nên CI không phát hiện được việc Gemini kém đi. Khi đổi prompt, đổi model hoặc sửa `lib/ai/parse.ts`, cần chấm lại 100 câu qua Gemini rồi mới đưa lên.
 
+Prompt được khóa bằng mã băm trong `data/ai-eval/prompt.json`. Sửa prompt mà chưa chấm lại thì `npm run eval:check` báo lỗi. Mã băm không bao gồm model và `parse.ts`, hai phần này vẫn phải tự nhớ.
+
+## Bộ câu khó
+
+Thêm ngày 25/12/2026, chấm ngày 29/12/2026. `data/ai-eval/hard.json` có 60 câu dễ làm sai: có ngày tháng, số trong tên món, tổng kèm chi tiết, chia tiền, giảm giá, rút tiền, câu cố tình điều khiển AI. Lệnh: `npm run eval:hard -- --kept`.
+
+| Chỉ dùng rule | Kết quả |
+|---|---|
+| Câu đọc đúng hoàn toàn | 13 trên 60 (khoảng tin cậy 95%: 13,1% đến 33,6%) |
+| Số tiền đưa ra thừa hoặc sai | 57 |
+| Khoản bị bỏ sót | 9 |
+
+- Rule chưa được sửa theo bộ này. Đây là mốc để so khi sửa.
+- Gemini chưa được chấm trên bộ này.
+- Cùng một AI soạn câu và viết rule, nên bộ này không độc lập. Cần câu do người thật gõ.
+- Lỗi thường gặp nhất là đọc số không phải tiền thành tiền, ví dụ "điện tháng 11 450k" ra thêm khoản 11.000đ. Người dùng vẫn thấy và sửa được trước khi lưu.
+
+Kết quả này không gộp với 97/100 và 84/100. Hai số đó là của bộ 100 câu, chấm ngày 18/11/2026, khoảng tin cậy 95% là 91,5% đến 99,0% và 75,6% đến 89,9%.
+
 ## Đường lùi
 
 Rule đọc thay trong mọi trường hợp dưới đây. Người dùng vẫn nhận được các khoản để kiểm tra, không gặp thông báo lỗi. Nhãn trên màn hình đổi từ "AI đề xuất" sang "Đọc nhanh, hãy kiểm tra kỹ".

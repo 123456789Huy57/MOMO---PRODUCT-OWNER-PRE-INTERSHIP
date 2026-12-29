@@ -14,3 +14,9 @@ export function checkGate(name: string, s: Summary, g: Gate): { ok: boolean; tex
   }
   return out;
 }
+
+/** 95% interval for a share, Wilson. */
+export function wilson(k: number, n: number): [number, number] {
+  const z = 1.96, p = k / n, d = 1 + (z * z) / n, c = p + (z * z) / (2 * n), h = z * Math.sqrt((p * (1 - p)) / n + (z * z) / (4 * n * n));
+  return [Math.round(((c - h) / d) * 1000) / 10, Math.round(((c + h) / d) * 1000) / 10];
+}

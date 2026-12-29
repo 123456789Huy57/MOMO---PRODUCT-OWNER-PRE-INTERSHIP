@@ -4,6 +4,7 @@ import { currentModel, parseWithGemini } from '../lib/ai/gemini';
 import { validateItems } from '../lib/ai/parse';
 import type { ParsedItem } from '../lib/ai/types';
 import { checkGate, type Thresholds } from './eval-gate';
+import { checkPrompt } from './prompt-check';
 
 /**
  * Scores the parsers against sentences with known answers.
@@ -88,7 +89,7 @@ function summarize(rows: Row[]) {
     const gate: Thresholds = JSON.parse(readFileSync('data/ai-eval/thresholds.json', 'utf8'));
     const rows = await run('rules');
     const saved = JSON.parse(readFileSync('sim/out/ai-eval.json', 'utf8')).product_as_users_see_it;
-    const lines = [...checkGate('rules', summarize(rows), gate.rules), ...checkGate('rules + Gemini, last saved run', saved, gate.product)];
+    const lines = [checkPrompt(JSON.parse(readFileSync('data/ai-eval/prompt.json', 'utf8'))), ...checkGate('rules', summarize(rows), gate.rules), ...checkGate('rules + Gemini, last saved run', saved, gate.product)];
     for (const l of lines) console.log(`${l.ok ? 'ok  ' : 'FAIL'} ${l.text}`);
     const failed = lines.filter((l) => !l.ok).length;
     if (failed) {

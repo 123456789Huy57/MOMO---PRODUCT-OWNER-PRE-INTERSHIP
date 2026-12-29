@@ -1,0 +1,5 @@
+{
+  "note": "Fingerprint of the prompt and answer format that were scored. Update it only after scoring the 100 sentences through Gemini again.",
+  "run_on": "2026-11-18",
+  "fingerprint": "ef192a0e63639d68"
+}

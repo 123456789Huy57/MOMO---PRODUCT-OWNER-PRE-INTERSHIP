@@ -44,6 +44,9 @@ const SCHEMA = {
   required: ['items', 'warnings'],
 };
 
+/** Everything that decides how Gemini answers, apart from the model. sim/prompt-check.ts notices when it changes. */
+export const promptText = () => JSON.stringify([SYSTEM, SCHEMA, 'temperature 0']);
+
 export class GeminiError extends Error {}
 
 export async function parseWithGemini(text: string, opts: { apiKey?: string; model?: string; timeoutMs?: number } = {}):
