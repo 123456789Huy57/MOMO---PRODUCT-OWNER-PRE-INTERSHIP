@@ -5,7 +5,7 @@ import { ErrorNote, Header, PrimaryButton, Section, Spinner } from '@/components
 import { api } from '@/lib/client';
 import { allowanceFormula, vnd } from '@/lib/engine';
 
-interface State { card: { S: number; R: number; D: number; E: number; state: string }; month: { budget: number; goal: number } | null; notify: { goodNews: boolean; sunday: boolean } }
+interface State { card: { S: number; refunded: number; R: number; D: number; E: number; state: string }; month: { budget: number; goal: number } | null; notify: { goodNews: boolean; sunday: boolean } }
 
 const STEP = 500_000;
 
@@ -24,7 +24,7 @@ export default function Settings() {
   if (!s) return <main><Header title="Cài đặt tiền tiêu hôm nay" back="/" />{err ? <div className="p-4"><ErrorNote message={err} /></div> : <Spinner />}</main>;
   if (!s.month) return <main><Header title="Cài đặt tiền tiêu hôm nay" back="/" /><p className="p-4 text-body">Bạn chưa thiết lập tháng này.</p></main>;
 
-  const preview = allowanceFormula(budget, goal, s.card.S, s.card.R, s.card.D, s.card.E);
+  const preview = allowanceFormula(budget, goal, s.card.S - s.card.refunded, s.card.R, s.card.D, s.card.E);
   async function save(extra: Record<string, unknown> = {}) {
     try { await api('/api/plan', { method: 'PATCH', json: { budget, goal, goodnewsOptOut: !goodnews, sundayOptOut: !sunday, ...extra } }); router.push('/'); }
     catch (e) { setErr((e as Error).message); }

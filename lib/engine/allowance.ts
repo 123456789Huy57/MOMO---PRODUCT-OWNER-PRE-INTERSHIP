@@ -52,6 +52,28 @@ export function unpaidBills(plan: Plan, txs: Transaction[], before: string) {
 }
 
 /**
+ * One day's transactions in the order they happened. BR02: money coming back first cancels what was
+ * spent earlier the same day; the rest goes to the month and is spread over the days left, today
+ * included. Spending after a refund counts in full, so one large refund never becomes one day's amount.
+ */
+function dayMoves(txs: Transaction[], cover: number, plan: Plan) {
+  const effect = (t: Transaction) => spendingEffect(t);
+  const ordered = [...txs].sort((a, b) => (a.occurredAt < b.occurredAt ? -1 : a.occurredAt > b.occurredAt ? 1 : effect(b) - effect(a)));
+  let spentToday = 0, refunded = 0, own = 0;
+  for (const t of ordered) {
+    let e = effect(t);
+    if (isOwnNote(t, plan)) { // BR11: the estimate holds the first `cover` đồng of what the user writes down
+      const before = Math.max(0, own - cover);
+      own += e;
+      e = Math.max(0, own - cover) - before;
+    }
+    if (e >= 0) spentToday += e;
+    else { const back = Math.min(spentToday, -e); spentToday -= back; refunded += -e - back; }
+  }
+  return { spentToday, refunded, covered: Math.min(own, cover) };
+}
+
+/**
  * Computes the card for one day. Only transactions before `date` enter S; the
  * day's own transactions reduce the remaining amount (FR06).
  */
@@ -63,7 +85,7 @@ export function computeDay(
 ): DayResult {
   const D = daysLeft(date);
   if (!plan || plan.month !== monthOf(date)) {
-    return { date, B: 0, G: 0, S: 0, R: 0, D, E: 0, left: 0, allowance: 0, spentToday: 0, remaining: 0, estimated: 0, covered: 0, cover: 0, state: 'notsetup' };
+    return { date, B: 0, G: 0, S: 0, R: 0, D, E: 0, left: 0, allowance: 0, spentToday: 0, remaining: 0, refunded: 0, estimated: 0, covered: 0, cover: 0, state: 'notsetup' };
   }
   const { budget: B, goal: G } = planOn(plan, date);
   const monthTx = txs.filter((t) => inMonth(t, plan.month));
@@ -71,13 +93,10 @@ export function computeDay(
   const S = monthTx.filter((t) => vnDate(t.occurredAt) < date && !isOwnNote(t, plan)).reduce((s, t) => s + spendingEffect(t), 0) + off.counted;
   const R = unpaidBills(plan, monthTx, date).reduce((s, b) => s + b.amount, 0);
   const E = off.reserve;
-  const { left, allowance } = allowanceFormula(B, G, S, R, D, E);
-  const now = monthTx.filter((t) => vnDate(t.occurredAt) === date && !isKeptBillPayment(t, plan));
-  const own = now.filter((t) => isOwnNote(t, plan)).reduce((s, t) => s + spendingEffect(t), 0);
-  const covered = Math.min(own, off.cover); // BR11: the estimate already holds this part
-  const spentToday = now.filter((t) => !isOwnNote(t, plan)).reduce((s, t) => s + spendingEffect(t), 0) + own - covered;
+  const { spentToday, refunded, covered } = dayMoves(monthTx.filter((t) => vnDate(t.occurredAt) === date && !isKeptBillPayment(t, plan)), off.cover, plan);
+  const { left, allowance } = allowanceFormula(B, G, S - refunded, R, D, E);
   const remaining = allowance - spentToday;
-  return { date, B, G, S, R, D, E, left, allowance, spentToday, remaining, estimated: off.estimated, covered, cover: off.cover - covered, state: cardState(left, allowance, remaining) };
+  return { date, B, G, S, R, D, E, left, allowance, spentToday, remaining, refunded, estimated: off.estimated, covered, cover: off.cover - covered, state: cardState(left, allowance, remaining) };
 }
 
 /** What is left of the budget once the plan's month is over: goal, bills and all spending taken out. */

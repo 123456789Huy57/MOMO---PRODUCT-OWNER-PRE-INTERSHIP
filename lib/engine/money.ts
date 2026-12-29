@@ -1,9 +1,9 @@
 // Money is always an integer number of dong (NFR04).
 
-/** Round down to the nearest 1,000đ for display (BR07). */
 /** For amounts that contain an estimate: the last three digits would only look precise. */
 export const round1000 = (v: number) => Math.round(v / 1000) * 1000;
 
+/** Round down to the nearest 1,000đ for display (BR07). */
 export function floor1000(v: number): number {
   return Math.floor(v / 1000) * 1000;
 }

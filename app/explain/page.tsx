@@ -34,6 +34,7 @@ export default function ExplainPage() {
     { op: '−', label: 'Để dành trước', note: 'Giữ riêng từ ngày 1', amt: vnd(x.G) },
     { op: '−', label: 'Đã chi đến hết hôm qua', note: `Qua MoMo ${vnd(x.viaMomo)}, bạn tự ghi ${vnd(x.added)}${x.estimated > 0 ? `, tiền mặt ước lượng chưa ghi ${vnd(x.estimated)}` : ''}`, amt: vnd(x.S) },
     { op: '−', label: 'Hóa đơn sắp tới', note: x.upcoming.length ? x.upcoming.map((b) => `${b.name} ngày ${b.dueDay}`).join(', ') : 'Không còn hóa đơn trong tháng', amt: vnd(x.R) },
+    ...(x.refunded > 0 ? [{ op: '+', label: 'Tiền hoàn nhận hôm nay', note: 'Phần nhiều hơn số đã tiêu hôm nay, chia cho các ngày còn lại', amt: vnd(x.refunded) }] : []),
     { op: '÷', label: 'Số ngày còn lại', note: 'Tính cả hôm nay', amt: `${x.D} ngày` },
     { op: '−', label: 'Dự phòng chi ngoài MoMo', note: reserveNote(x), amt: `${vnd(x.E)}/ngày` },
   ] : [];
@@ -59,7 +60,7 @@ export default function ExplainPage() {
               </div>
             ))}
             <div className="flex items-baseline justify-between pt-3">
-              <span className="text-header-s font-semibold">Tiền tiêu sáng nay</span>
+              <span className="text-header-s font-semibold">{x.refunded > 0 ? 'Tiền tiêu hôm nay' : 'Tiền tiêu sáng nay'}</span>
               <span className="num font-display text-headline text-brand">{vnd(x.allowance)}</span>
             </div>
             <p className="num pb-2 text-desc text-hint">

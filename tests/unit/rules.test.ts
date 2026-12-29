@@ -26,6 +26,29 @@ describe('BR01 money moved between own accounts is not spending', () => {
 });
 
 describe('BR02 refunds reduce counted spending on the day they arrive', () => {
+  // 21 December, 6,200,000đ budget, 3,500,000đ spent: 2,700,000 / 11 = 245,000đ
+  const big = { month: '2026-12', budget: 6_200_000, goal: 0, bills: [] }, old = tx('2026-12-05', 3_500_000);
+  const back = tx('2026-12-21', 2_000_000, 'refund', {}, '09:00');
+  const on21 = (...more: ReturnType<typeof tx>[]) => computeDay(big, [old, back, ...more], [], '2026-12-21');
+  it('a large refund of an earlier purchase is spread over the days left, not given to one day', () => {
+    // (2,700,000 + 2,000,000) / 11 = 427,272
+    expect([on21().allowance, on21().remaining, on21().refunded]).toEqual([427_000, 427_000, 2_000_000]);
+    expect(tomorrowEstimate(big, [old, back], [], '2026-12-21')).toBe(470_000);
+  });
+  it('spending after the refund counts in full', () => {
+    expect(on21(tx('2026-12-21', 60_000, 'payment', {}, '10:00')).remaining).toBe(367_000);
+    const r = on21(tx('2026-12-21', 1_000_000, 'payment', {}, '10:00'));
+    expect([r.spentToday, r.state]).toEqual([1_000_000, 'usedup']);
+  });
+  it('spending before the refund is cancelled first, whatever the order in the list', () => {
+    const early = tx('2026-12-21', 60_000, 'payment', {}, '08:00');
+    expect([on21(early).spentToday, on21(early).refunded]).toEqual([0, 1_940_000]);
+    expect(on21(early).remaining).toBe(421_000); // 4,640,000 / 11
+    expect(computeDay(big, [back, early, old], [], '2026-12-21')).toEqual(on21(early));
+  });
+  it('on the last day of the month the refund stays in that day', () => {
+    expect(computeDay(big, [tx('2026-12-05', 6_000_000), tx('2026-12-31', 500_000, 'refund')], [], '2026-12-31').remaining).toBe(700_000);
+  });
   it('a refund today raises what is left today', () => {
     const r = computeDay(plan, [...history(), tx(D11, 60_000), tx(D11, 20_000, 'refund')], [], D11);
     expect(r.spentToday).toBe(40_000);

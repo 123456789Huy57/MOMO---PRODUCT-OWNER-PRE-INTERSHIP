@@ -6,7 +6,7 @@ Bảng tra cứu, lập ngày 24/12/2026 từ code và test đang có trong repo
 | Rule | Nội dung | Code |
 |---|---|---|
 | BR01 | Nạp, rút và chuyển tiền giữa các tài khoản của mình không tính là chi tiêu | `lib/engine/rules.ts` |
-| BR02 | Tiền hoàn làm giảm chi tiêu vào ngày nhận được | `lib/engine/rules.ts` |
+| BR02 | Tiền hoàn trừ vào khoản đã tiêu trước đó trong ngày nhận. Phần còn dư chia đều cho các ngày còn lại, kể cả hôm nay | `lib/engine/allowance.ts` |
 | BR03 | Chuyển tiền cho người khác tính là chi tiêu, trừ khi người dùng đánh dấu không phải | `lib/engine/rules.ts` |
 | BR04 | Trả bằng Ví Trả Sau vẫn là chi tiêu. Hạn mức trả sau không được cộng vào ngân sách | `lib/engine/rules.ts` |
 | BR05 | Hóa đơn định kỳ đã giữ tiền từ trước thì khi trả không bị trừ thêm lần nữa | `lib/engine/rules.ts` |
@@ -62,3 +62,15 @@ Tổng 6.000, đúng ngân sách. Với rule cũ, cùng tháng này tiêu hết 
 | Ngân sách 4 triệu, cùng mức | 2,4% |
 
 Trường hợp ngân sách nhỏ hơn tiền mặt, thẻ báo không còn phần mỗi ngày và không đưa ra số tiền. Kiểm chứng: `tests/unit/budget-invariant.test.ts`, `tests/api/cash.test.ts`.
+
+## BR02 đổi ngày 29/12/2026
+
+Đề xuất, chờ Huy xác nhận. **Bài nộp:** tiền hoàn cộng hết vào ngày nhận. Ngày 21/12 đang được tiêu 245.000đ, nhận 2 triệu hoàn cho món mua tuần trước thì thẻ hiện 2.245.000đ cho riêng hôm đó.
+
+**Từ 29/12.** Duyệt các khoản trong ngày theo giờ.
+
+- Tiền hoàn bù khoản đã tiêu trước nó trong ngày. Tiêu 60.000đ rồi được hoàn 20.000đ: đã tiêu 40.000đ, như bài nộp.
+- Phần dư vào quỹ của tháng: (2.700.000 + 2.000.000) ÷ 11 = 427.000đ mỗi ngày.
+- Khoản tiêu sau khi nhận hoàn được trừ đủ: tiêu 60.000đ thì còn 367.000đ, tiêu 1 triệu thì hết phần hôm nay.
+
+Prototype không có màn hoàn tiền và bảng giao dịch không lưu khoản hoàn thuộc giao dịch nào, nên rule dựa vào thứ tự trong ngày. Hệ thống thật có mã giao dịch gốc thì nên dùng mã đó. Kiểm chứng: `tests/unit/rules.test.ts`.

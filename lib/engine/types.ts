@@ -60,10 +60,11 @@ export interface DayResult {
   R: number; // kept bills not yet paid this month
   D: number; // days left including today
   E: number; // today's reserve for off-MoMo spending
+  refunded: number; // refunds today above what was spent before them; back in the month (BR02)
   estimated: number; // part of S that comes from the weekly estimate, not from a transaction (BR11)
   covered: number; // spending written down today that the weekly estimate already holds
   cover: number; // how much more could be written down today before it lowers `remaining`
-  left: number; // B - G - S - R
+  left: number; // B - G - S - R + refunded
   allowance: number; // A, rounded down to 1,000đ, never negative
   spentToday: number; // counted day-to-day spending today (bill payments excluded)
   remaining: number; // allowance - spentToday (may be negative internally)
