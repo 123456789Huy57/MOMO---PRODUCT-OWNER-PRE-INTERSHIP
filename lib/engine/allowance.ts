@@ -114,10 +114,11 @@ export function tomorrowEstimate(plan: Plan | null, txs: Transaction[], estimate
   return computeDay(plan, txs, estimates, next).allowance;
 }
 
-/** Day-by-day allowances from day 1 of the plan's month up to `until` (for the Calendar, FR08). */
+/** Day-by-day allowances from the day the plan started up to `until` (for the Calendar, FR08, and BR14). */
 export function monthHistory(plan: Plan, txs: Transaction[], estimates: WeeklyEstimate[], until: string) {
   const out: DayResult[] = [];
-  for (let d = plan.month + '-01'; d <= until && monthOf(d) === plan.month; d = addDays(d, 1)) {
+  const first = `${plan.month}-01`;
+  for (let d = plan.startedOn && plan.startedOn > first ? plan.startedOn : first; d <= until && monthOf(d) === plan.month; d = addDays(d, 1)) {
     out.push(computeDay(plan, txs, estimates, d));
   }
   return out;

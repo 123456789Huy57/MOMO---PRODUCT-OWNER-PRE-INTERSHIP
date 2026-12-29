@@ -16,7 +16,7 @@ export function overview(ctx: Ctx) {
   const monday = addDays(ctx.today, -wd);
   const week = Array.from({ length: 7 }, (_, i) => {
     const date = addDays(monday, i);
-    const known = ctx.plan && date <= ctx.today && date.slice(0, 7) === ctx.plan.month;
+    const known = ctx.plan && date <= ctx.today && date.slice(0, 7) === ctx.plan.month && date >= (ctx.plan.startedOn ?? '');
     const r = known ? computeDay(ctx.plan, ctx.txs, ctx.estimates, date) : null;
     return { date, day: dayOfMonth(date), label: ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'][i], allowance: r?.allowance ?? null, today: date === ctx.today };
   });

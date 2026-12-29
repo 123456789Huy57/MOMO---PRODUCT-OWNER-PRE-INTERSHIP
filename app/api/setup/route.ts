@@ -1,8 +1,8 @@
 import { fail } from '@/lib/api/errors';
 import { isInt, isObject, readBody } from '@/lib/api/input';
 import { route } from '@/lib/api/route';
-import { background, storeDay } from '@/lib/background';
-import { keepBill, logEvent, openForWrite, save, versionRow } from '@/lib/data';
+import { storeDay } from '@/lib/background';
+import { eventRow, keepBill, openForWrite, save, versionRow } from '@/lib/data';
 import { isEligible, validateGoal } from '@/lib/engine';
 
 export const POST = route('setup', async (req: Request) => {
@@ -34,8 +34,9 @@ export const POST = route('setup', async (req: Request) => {
     },
     ...kept.map((b) => keepBill(uid, month, b)),
     { sql: 'UPDATE users SET consent_at = $2 WHERE id = $1', params: [uid, ctx.now.toISOString()] },
+    // Saved together with the plan: it also tells on which day the card started (BR14, Calendar).
+    eventRow(uid, 'allowance_setup_completed', { budget, goal, bills_kept: kept.filter((x) => x.kept).length, edited: body.edited === true, from: body.from === 'previous' ? 'previous' : 'form', demo_date: ctx.today }),
   ]);
   storeDay(after);
-  background('setup_event', () => logEvent(ctx, 'allowance_setup_completed', { budget, goal, bills_kept: kept.filter((x) => x.kept).length, edited: body.edited === true, from: body.from === 'previous' ? 'previous' : 'form' }));
   return { ok: true };
 });

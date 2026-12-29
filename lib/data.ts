@@ -42,7 +42,7 @@ const reads = (uid: string): Stmt[] => [
   `SELECT plan_id, changed_on, budget_b, goal_g FROM plan_versions WHERE ${MINE}`,
   'SELECT id, amount, type, source, merchant, category, not_spending, occurred_at FROM transactions WHERE user_id = $1',
   'SELECT answered_on, range FROM weekly_estimates WHERE user_id = $1',
-  `SELECT props->>'demo_date' AS date, props->>'amount_saved' AS saved FROM events WHERE user_id = $1 AND name = 'allowance_goodnews_sent'`,
+  `SELECT name, props->>'demo_date' AS date, props->>'amount_saved' AS saved FROM events WHERE user_id = $1 AND name IN ('allowance_goodnews_sent', 'allowance_setup_completed')`,
 ].map((sql) => ({ sql, params: [uid] }));
 const READS = 7;
 
@@ -77,24 +77,29 @@ function assemble(visitor: Visitor, rows: Row[][] | null): Ctx {
   const marks = new Map(added.filter((t) => t.id.startsWith(mark)).map((t) => [t.id.slice(mark.length), t.notSpending]));
   const txs = [...base.txs.map((t) => (marks.has(t.id) ? { ...t, notSpending: marks.get(t.id) } : t)), ...added.filter((t) => !t.id.startsWith(mark))];
 
+  // The first set-up of a month. A plan that comes with the persona started when the persona agreed to it.
+  const consent = user ? user.consent_at : base.consentAt;
+  const startedOn = (month: string) => {
+    if (base.plans.some((p) => p.month === month)) return base.consentAt ? vnDate(base.consentAt) : undefined;
+    const days = news.filter((e) => e.name === 'allowance_setup_completed' && String(e.date).startsWith(month)).map((e) => String(e.date)).sort();
+    return days[0] ?? (consent ? vnDate(new Date(consent as string)) : undefined);
+  };
+  const planOf = (p: StoredPlan): Plan => ({
+    month: p.month, budget: p.budget, goal: p.goal, past: p.past, startedOn: startedOn(p.month),
+    bills: p.bills.flatMap((b) => { const rb = base.bills.find((x) => x.id === b.id); return rb ? [{ billId: b.id, name: rb.payee, dueDay: rb.due_day, amount: b.amount, kept: b.kept }] : []; }),
+  });
+
   const answered = answers.map((e) => ({ answeredOn: String(e.answered_on), range: e.range as EstimateRange }));
   return {
     visitor, stored: !!user, added: own.length, name: base.name, note: base.note,
     goodnewsOptOut: user?.goodnews_opt_out === true, sundayOptOut: user?.sunday_opt_out === true,
     now, today, plans: all, bills: base.bills,
-    plan: current ? planOf(current, base.bills) : null,
-    previous: before ? planOf(before, base.bills) : null,
+    plan: current ? planOf(current) : null,
+    previous: before ? planOf(before) : null,
     // Only transactions up to "now" exist from the user's point of view (demo clock).
     txs: txs.filter((t) => t.occurredAt <= now.toISOString()).sort(byTime),
     estimates: [...base.estimates.filter((e) => !answered.some((a) => a.answeredOn === e.answeredOn)), ...answered],
-    goodNews: news.map((e) => ({ date: String(e.date), saved: num(e.saved) })),
-  };
-}
-
-function planOf(p: StoredPlan, bills: Bill[]): Plan {
-  return {
-    month: p.month, budget: p.budget, goal: p.goal, past: p.past,
-    bills: p.bills.flatMap((b) => { const rb = bills.find((x) => x.id === b.id); return rb ? [{ billId: b.id, name: rb.payee, dueDay: rb.due_day, amount: b.amount, kept: b.kept }] : []; }),
+    goodNews: news.filter((e) => e.name === 'allowance_goodnews_sent').map((e) => ({ date: String(e.date), saved: num(e.saved) })),
   };
 }
 

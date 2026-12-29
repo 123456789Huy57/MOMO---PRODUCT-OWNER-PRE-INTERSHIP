@@ -67,6 +67,7 @@ export default function CalendarPage() {
                   );
                 })}
               </div>
+              {m.days[0].date > first && <p className="px-1.5 text-desc text-hint">Bạn thiết lập ngày {Number(m.days[0].date.slice(8))}, nên các ngày trước đó không có số.</p>}
               <div className="flex gap-3.5 px-1.5 text-desc text-hint">
                 <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-ok" />Tiêu trong mức</span>
                 <span className="flex items-center gap-1.5"><span className="h-2 w-2 rotate-45 bg-[#8A8A8A]" />Tiêu quá mức</span>

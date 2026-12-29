@@ -18,7 +18,7 @@ Bảng tra cứu, lập ngày 24/12/2026 từ code và test đang có trong repo
 | BR11 | Tiền ngoài MoMo của mỗi tuần là số lớn hơn giữa mức ước lượng của các ngày đã qua và khoản tự ghi. Mức mỗi ngày bằng mức giữa của khoảng đã chọn chia 7 | `lib/engine/offmomo.ts` |
 | BR12 | Chỉ mở cho người có từ 15 lần thanh toán qua MoMo trong 30 ngày gần nhất | `lib/engine/rules.ts` |
 | BR13 | Mục tiêu để dành tối đa bằng một nửa ngân sách | `lib/engine/rules.ts` |
-| BR14 | Dùng hết phần hôm nay từ 4 trong 7 ngày gần nhất thì gợi ý xem lại ngân sách | `lib/engine/allowance.ts` |
+| BR14 | Dùng hết phần hôm nay từ 4 trong 7 ngày gần nhất thì gợi ý xem lại ngân sách. Từ 29/12/2026, không tính các ngày trước khi thiết lập | `lib/engine/allowance.ts` |
 
 ## Ghi chú thêm sau khi nộp case (25/12/2026)
 

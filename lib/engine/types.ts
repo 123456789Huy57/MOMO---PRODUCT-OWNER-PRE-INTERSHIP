@@ -35,6 +35,8 @@ export interface Plan {
   bills: PlannedBill[];
   /** Budget and goal that applied before each change this month (BR10). */
   past?: PlanVersion[];
+  /** First day the card was on this month. Earlier days never had an amount. Missing means day 1. */
+  startedOn?: string;
 }
 
 export interface PlanVersion {
